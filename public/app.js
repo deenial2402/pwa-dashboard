@@ -4,6 +4,7 @@ const TITLES = { dashboard: 'Dashboard', hourly: 'Hourly' };
 const SIDEBAR_KEY = 'dash-pkydc-sidebar';
 let currentView = 'dashboard';
 let hourlyTimer = null;
+let sidebarPref = false;
 const HOURLY_INTERVAL = 5000; // cek perubahan tiap 5 detik
 let hourlyVersion = null;
 
@@ -73,6 +74,8 @@ function switchView(name) {
   $('#view-hourly').hidden = name !== 'hourly';
   $('#page-title').textContent = TITLES[name];
   $('.topbar').hidden = name === 'hourly';
+  $('.app').classList.toggle('collapsed', name === 'hourly' ? true : sidebarPref);
+  applySidebarForView(name);
   replay($('.topbar h2'), 'swap');
 
   const view = name === 'dashboard' ? $('#view-dashboard') : $('#view-hourly');
@@ -84,7 +87,14 @@ function switchView(name) {
   updatePolling();
 }
 
+function applySidebarForView(name) {
+  let saved = false;
+  try { saved = localStorage.getItem(SIDEBAR_KEY) === '1'; } catch {}
+  $('.app').classList.toggle('collapsed', name === 'hourly' ? true : saved);
+}
+
 function setSidebarCollapsed(collapsed) {
+  sidebarPref = collapsed;
   $('.app').classList.toggle('collapsed', collapsed);
   const btn = $('#sidebar-toggle');
   const label = collapsed ? 'Perbesar sidebar' : 'Minimize sidebar';
@@ -325,13 +335,17 @@ function renderSheet(rows = [], merges = []) {
     ).join('') +
     '</colgroup>';
 
-  let html = colgroup;
+  let html = '';
   for (let r = 0; r < H; r++) {
     html += '<tr>';
     for (let c = 0; c < W; c++) {
       if (covered.has(`${r},${c}`)) continue;
 
-      const v = grid[r][c];
+      let v = grid[r][c];
+      const tm = c === 0 && v.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);
+      if (tm) {
+        v = `${tm[1].padStart(2, '0')}:${tm[2]}-${tm[3].padStart(2, '0')}:${tm[4]}`;
+      }
       const m = origin.get(`${r},${c}`);
       let attrs = '';
       if (m && m.cs > 1) attrs += ` colspan="${m.cs}"`;
@@ -349,7 +363,10 @@ function renderSheet(rows = [], merges = []) {
         if (c === 0) cls.push('first');
         if (c === 0 && /^(00|08|16):/.test(v)) cls.push('hl');
         if (/^-/.test(v) && /\d/.test(v)) cls.push('neg');
-        if (/%$/.test(v) && /bagging/i.test(subRow[c] || '')) cls.push('pct');
+        if (/%$/.test(v) && /bagging/i.test(subRow[c] || '')) {
+          const n = parseFloat(v);
+          cls.push(n >= 70 ? 'pct-hi' : n >= 60 ? 'pct-mid' : 'pct-lo');
+        }
       }
       if (c === 0 && /^\d{2}\/\d{2}\/\d{4}$/.test(v)) cls.push('dt');
 
@@ -360,6 +377,27 @@ function renderSheet(rows = [], merges = []) {
 
   table.innerHTML = html;
   table.classList.add('fit');
+  fitSheet();
+}
+
+/* Mengecilkan huruf sampai seluruh tabel muat di layar tanpa scroll */
+function fitSheet() {
+  const table = $('#sheet');
+  const wrap = table.parentElement;
+  if (!table.classList.contains('fit') || window.matchMedia('(max-width: 820px)').matches) {
+    table.style.removeProperty('--fs');
+    return;
+  }
+  let fs = 14;
+  table.style.setProperty('--fs', fs + 'px');
+  while ((table.offsetWidth > wrap.clientWidth || table.offsetHeight > wrap.clientHeight) && fs > 6) {
+    fs -= 0.25;
+    table.style.setProperty('--fs', fs + 'px');
+  }
+}
+
+if (window.ResizeObserver) {
+  new ResizeObserver(() => fitSheet()).observe($('.sheet-wrap'));
 }
 
 if ('serviceWorker' in navigator) {
