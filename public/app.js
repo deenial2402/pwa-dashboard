@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const TITLES = { dashboard: 'Dashboard', hourly: 'Hourly' };
 const SIDEBAR_KEY = 'dash-pkydc-sidebar';
+let currentView = 'dashboard';
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) =>
@@ -23,30 +24,22 @@ async function api(path, options = {}) {
   return data;
 }
 
-/* Angka yang naik perlahan (count-up) */
 function countUp(el, target, decimals = 0, duration = 1000) {
   const start = performance.now();
-  const from = 0;
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   el.classList.add('counting');
-
   function frame(now) {
     const t = Math.min((now - start) / duration, 1);
-    const value = from + (target - from) * ease(t);
-    el.textContent = value.toLocaleString('id-ID', {
+    el.textContent = (target * ease(t)).toLocaleString('id-ID', {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });
-    if (t < 1) {
-      requestAnimationFrame(frame);
-    } else {
-      el.classList.remove('counting');
-    }
+    if (t < 1) requestAnimationFrame(frame);
+    else el.classList.remove('counting');
   }
   requestAnimationFrame(frame);
 }
 
-/* Memulai ulang animasi CSS pada elemen */
 function replay(el, className) {
   el.classList.remove(className);
   void el.offsetWidth;
@@ -63,10 +56,11 @@ function showApp(user) {
   $('#app-view').hidden = false;
   $('#user-name').textContent = user;
   $('#user-avatar').textContent = user.charAt(0).toUpperCase();
-  loadData();
+  loadCurrentView();
 }
 
 function switchView(name) {
+  currentView = name;
   document.querySelectorAll('.nav-item').forEach((b) =>
     b.classList.toggle('active', b.dataset.view === name)
   );
@@ -75,11 +69,12 @@ function switchView(name) {
   $('#page-title').textContent = TITLES[name];
   replay($('.topbar h2'), 'swap');
 
-  // Jalankan ulang animasi entrance pada view yang tampil
   const view = name === 'dashboard' ? $('#view-dashboard') : $('#view-hourly');
   view.style.animation = 'none';
   void view.offsetWidth;
   view.style.animation = '';
+
+  loadCurrentView();
 }
 
 function setSidebarCollapsed(collapsed) {
@@ -143,7 +138,7 @@ $('#logout-btn').addEventListener('click', async () => {
   showLogin();
 });
 
-$('#refresh-btn').addEventListener('click', loadData);
+$('#refresh-btn').addEventListener('click', loadCurrentView);
 
 $('#sidebar-toggle').addEventListener('click', () => {
   setSidebarCollapsed(!$('.app').classList.contains('collapsed'));
@@ -155,17 +150,18 @@ document.querySelectorAll('.nav-item').forEach((btn) =>
 
 restoreSidebar();
 
-async function loadData() {
+function loadCurrentView() {
+  return currentView === 'hourly' ? loadHourly() : loadDashboard();
+}
+
+async function loadDashboard() {
   const refreshBtn = $('#refresh-btn');
   refreshBtn.classList.add('spinning');
-  document.querySelector('.app').classList.add('loading');
-
   try {
     const data = await api('/api/data');
     renderStats(data.stats);
     renderChart(data.revenue);
     renderActivities(data.activities);
-    renderHourly(data.hourly);
     $('#updated').innerHTML =
       '<span class="live-dot"></span>Diperbarui ' +
       esc(new Date(data.generatedAt).toLocaleTimeString('id-ID'));
@@ -173,7 +169,28 @@ async function loadData() {
     if (err.status === 401) showLogin();
   } finally {
     refreshBtn.classList.remove('spinning');
-    document.querySelector('.app').classList.remove('loading');
+  }
+}
+
+async function loadHourly() {
+  const refreshBtn = $('#refresh-btn');
+  const status = $('#hourly-status');
+  refreshBtn.classList.add('spinning');
+  status.hidden = true;
+
+  try {
+    const data = await api('/api/hourly');
+    renderSheet(data.rows);
+    $('#hourly-meta').textContent = 'Tab: ' + data.tab;
+    $('#updated').innerHTML =
+      '<span class="live-dot"></span>Diperbarui ' +
+      esc(new Date(data.generatedAt).toLocaleTimeString('id-ID'));
+  } catch (err) {
+    if (err.status === 401) return showLogin();
+    status.textContent = err.message;
+    status.hidden = false;
+  } finally {
+    refreshBtn.classList.remove('spinning');
   }
 }
 
@@ -210,9 +227,8 @@ function renderChart(values) {
       const bh = (v / max) * (h - 30);
       const x = pad + i * bw + bw * 0.2;
       const y = h - 24 - bh;
-      const d = `${i * 70}ms`;
       return `
-        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="6" class="bar" style="--d:${d}">
+        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="6" class="bar" style="--d:${i * 70}ms">
           <title>${MONTHS[i] ?? ''}: ${v}</title>
         </rect>
         <text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis" style="--d:${i * 70 + 300}ms">${MONTHS[i] ?? ''}</text>`;
@@ -231,44 +247,52 @@ function renderActivities(items) {
     .join('');
 }
 
-function renderHourly(rows = []) {
-  if (!rows.length) return;
+/* Menampilkan sheet apa adanya: baris pertama sebagai header,
+   kolom dan baris kosong dibuang agar tabel lebih rapi. */
+function renderSheet(rows = []) {
+  const table = $('#sheet');
+  if (!rows.length) {
+    table.innerHTML = '<tbody><tr><td class="empty">Sheet kosong</td></tr></tbody>';
+    return;
+  }
 
-  const w = 720;
-  const h = 240;
-  const pad = 8;
-  const max = Math.max(...rows.map((r) => r.orders), 1);
-  const bw = (w - pad * 2) / rows.length;
+  const width = Math.max(...rows.map((r) => r.length));
+  const grid = rows
+    .map((r) => Array.from({ length: width }, (_, c) => (r[c] ?? '').toString().trim()))
+    .filter((r) => r.some((c) => c !== ''));
 
-  const bars = rows
-    .map((r, i) => {
-      const bh = (r.orders / max) * (h - 36);
-      const x = pad + i * bw + bw * 0.2;
-      const y = h - 24 - bh;
-      const d = `${i * 40}ms`;
-      const label = i % 3 === 0
-        ? `<text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis" style="--d:${i * 40 + 300}ms">${esc(r.hour)}</text>`
-        : '';
-      return `
-        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="5" class="bar" style="--d:${d}">
-          <title>${esc(r.hour)} — ${r.orders} order</title>
-        </rect>${label}`;
-    })
-    .join('');
+  const usedCols = Array.from({ length: width }, (_, c) => grid.some((r) => r[c] !== ''))
+    .map((used, c) => (used ? c : -1))
+    .filter((c) => c >= 0);
 
-  $('#hourly-chart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${bars}</svg>`;
+  const clean = grid.map((r) => usedCols.map((c) => r[c]));
+  if (!clean.length) {
+    table.innerHTML = '<tbody><tr><td class="empty">Sheet kosong</td></tr></tbody>';
+    return;
+  }
 
-  $('#hourly-body').innerHTML = rows
+  const [head, ...body] = clean;
+  const isNum = (v) => /^-?[\d.,]+%?$/.test(v) && /\d/.test(v);
+  const cellClass = (v) => {
+    if (!isNum(v)) return '';
+    if (v.startsWith('-')) return 'num mark-down';
+    return 'num';
+  };
+
+  const thead = `<thead><tr>${head
+    .map((h) => `<th>${esc(h)}</th>`)
+    .join('')}</tr></thead>`;
+
+  const tbody = `<tbody>${body
     .map(
-      (r, i) => `
-        <tr style="--d:${i * 25}ms">
-          <td>${esc(r.hour)}</td>
-          <td class="num">${Number(r.orders).toLocaleString('id-ID')}</td>
-          <td class="num">Rp ${Number(r.revenue).toLocaleString('id-ID')}</td>
-          <td><span class="badge ${r.stuck ? '' : 'ok'}">${r.stuck ? r.stuck + ' stuck' : 'Aman'}</span></td>
-        </tr>`
+      (r, i) =>
+        `<tr style="--d:${Math.min(i, 40) * 18}ms">${r
+          .map((v, j) => (j === 0 ? `<th>${esc(v)}</th>` : `<td class="${cellClass(v)}">${esc(v)}</td>`))
+          .join('')}</tr>`
     )
-    .join('');
+    .join('')}</tbody>`;
+
+  table.innerHTML = thead + tbody;
 }
 
 if ('serviceWorker' in navigator) {

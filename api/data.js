@@ -6,7 +6,6 @@ module.exports = function handler(req, res) {
   }
 
   // TODO: ganti bagian ini dengan sumber data aslimu
-  // (Google Sheets, database, API, dan lain-lain)
   const data = {
     generatedAt: new Date().toISOString(),
     stats: [
@@ -23,16 +22,6 @@ module.exports = function handler(req, res) {
       { title: 'Laporan harian dibuat', time: '3 jam lalu' },
       { title: 'Stok diperbarui', time: 'Kemarin' },
     ],
-    // Data per jam untuk menu Hourly
-    hourly: Array.from({ length: 24 }, (_, h) => {
-      const orders = Math.round(10 + 40 * Math.abs(Math.sin((h - 6) / 4)) + (h % 5));
-      return {
-        hour: `${String(h).padStart(2, '0')}:00`,
-        orders,
-        revenue: orders * 185000,
-        stuck: h % 7 === 0 ? 2 : 0,
-      };
-    }),
   };
 
   res.setHeader('Cache-Control', 'private, no-store');

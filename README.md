@@ -37,3 +37,22 @@ Buat file `.env.local` berisi ketiga variabel di atas.
 ## Mengganti data
 
 Edit `api/data.js` dan ambil data dari sumber aslimu (Google Sheets, database, API, dll.).
+
+## Menu Hourly (Google Sheets)
+
+Menu Hourly membaca tab **Report Hourly** dari spreadsheet lewat endpoint `/api/hourly`.
+
+Tambahan environment variable di Vercel:
+
+| Nama | Keterangan |
+|---|---|
+| `GOOGLE_SHEET_ID` | ID spreadsheet, yaitu bagian di antara `/d/` dan `/edit` pada URL |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Isi file JSON service account, ditulis dalam satu baris |
+| `SHEET_TAB` | (opsional) nama tab, default `Report Hourly` |
+
+Langkah:
+
+1. Buat service account di Google Cloud Console, lalu aktifkan Google Sheets API.
+2. Unduh kuncinya dalam format JSON.
+3. Buka spreadsheet, klik **Share**, lalu tambahkan email service account (contoh `nama@proyek.iam.gserviceaccount.com`) dengan akses **Viewer**.
+4. Isi ketiga environment variable di atas, lalu Redeploy.

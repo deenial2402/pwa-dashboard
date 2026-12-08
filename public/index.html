@@ -99,27 +99,19 @@
         </section>
       </div>
 
-      <!-- View: Hourly -->
+      <!-- View: Hourly (sheet Report Hourly) -->
       <div id="view-hourly" class="view" hidden>
         <section class="card">
           <div class="card-head">
-            <h3>Order per Jam</h3>
-            <span class="muted small">Hari ini</span>
+            <div>
+              <h3>Report Hourly</h3>
+              <small id="hourly-meta" class="muted"></small>
+            </div>
+            <span class="muted small">Google Sheets</span>
           </div>
-          <div id="hourly-chart"></div>
-        </section>
-
-        <section class="card">
-          <div class="card-head">
-            <h3>Detail per Jam</h3>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Jam</th><th>Order</th><th>Pendapatan</th><th>Stuck</th></tr>
-              </thead>
-              <tbody id="hourly-body"></tbody>
-            </table>
+          <p id="hourly-status" class="muted" hidden></p>
+          <div class="sheet-wrap">
+            <table class="sheet" id="sheet"></table>
           </div>
         </section>
       </div>

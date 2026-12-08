@@ -770,3 +770,52 @@ input:focus {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================
+   TABEL SHEET (Report Hourly)
+   ========================================================== */
+.sheet-wrap {
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 12px;
+}
+.sheet {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.82rem;
+}
+.sheet th,
+.sheet td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+}
+.sheet thead th,
+.sheet tr:first-child th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--cream);
+  color: var(--text);
+  font-weight: 700;
+}
+.sheet tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.sheet td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.sheet tbody tr:hover td { background: var(--primary-soft); }
+.sheet .empty { color: var(--muted); }
+.sheet .mark-up { color: var(--up); font-weight: 600; }
+.sheet .mark-down { color: var(--down); font-weight: 600; }
