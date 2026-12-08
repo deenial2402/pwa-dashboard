@@ -1,5 +1,8 @@
 const $ = (s) => document.querySelector(s);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const TITLES = { dashboard: 'Dashboard', hourly: 'Hourly' };
+
+let currentView = 'dashboard';
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) =>
@@ -30,7 +33,18 @@ function showApp(user) {
   $('#login-view').hidden = true;
   $('#app-view').hidden = false;
   $('#user-name').textContent = user;
+  $('#user-avatar').textContent = user.charAt(0).toUpperCase();
   loadData();
+}
+
+function switchView(name) {
+  currentView = name;
+  document.querySelectorAll('.nav-item').forEach((b) =>
+    b.classList.toggle('active', b.dataset.view === name)
+  );
+  $('#view-dashboard').hidden = name !== 'dashboard';
+  $('#view-hourly').hidden = name !== 'hourly';
+  $('#page-title').textContent = TITLES[name];
 }
 
 async function init() {
@@ -73,12 +87,17 @@ $('#logout-btn').addEventListener('click', async () => {
 
 $('#refresh-btn').addEventListener('click', loadData);
 
+document.querySelectorAll('.nav-item').forEach((btn) =>
+  btn.addEventListener('click', () => switchView(btn.dataset.view))
+);
+
 async function loadData() {
   try {
     const data = await api('/api/data');
     renderStats(data.stats);
     renderChart(data.revenue);
     renderActivities(data.activities);
+    renderHourly(data.hourly);
     $('#updated').textContent =
       'Diperbarui ' + new Date(data.generatedAt).toLocaleTimeString('id-ID');
   } catch (err) {
@@ -115,7 +134,9 @@ function renderChart(values) {
       const x = pad + i * bw + bw * 0.2;
       const y = h - 24 - bh;
       return `
-        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="6" class="bar"/>
+        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="6" class="bar">
+          <title>${MONTHS[i] ?? ''}: ${v}</title>
+        </rect>
         <text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis">${MONTHS[i] ?? ''}</text>`;
     })
     .join('');
@@ -126,6 +147,45 @@ function renderChart(values) {
 function renderActivities(items) {
   $('#activities').innerHTML = items
     .map((a) => `<li><span>${esc(a.title)}</span><span class="muted">${esc(a.time)}</span></li>`)
+    .join('');
+}
+
+function renderHourly(rows = []) {
+  if (!rows.length) return;
+
+  // Grafik batang order per jam
+  const w = 720;
+  const h = 240;
+  const pad = 8;
+  const max = Math.max(...rows.map((r) => r.orders), 1);
+  const bw = (w - pad * 2) / rows.length;
+
+  const bars = rows
+    .map((r, i) => {
+      const bh = (r.orders / max) * (h - 36);
+      const x = pad + i * bw + bw * 0.2;
+      const y = h - 24 - bh;
+      const label = i % 3 === 0 ? `<text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis">${esc(r.hour)}</text>` : '';
+      return `
+        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="5" class="bar">
+          <title>${esc(r.hour)} — ${r.orders} order</title>
+        </rect>${label}`;
+    })
+    .join('');
+
+  $('#hourly-chart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${bars}</svg>`;
+
+  // Tabel detail
+  $('#hourly-body').innerHTML = rows
+    .map(
+      (r) => `
+        <tr>
+          <td>${esc(r.hour)}</td>
+          <td class="num">${Number(r.orders).toLocaleString('id-ID')}</td>
+          <td class="num">Rp ${Number(r.revenue).toLocaleString('id-ID')}</td>
+          <td><span class="badge ${r.stuck ? '' : 'ok'}">${r.stuck ? r.stuck + ' stuck' : 'Aman'}</span></td>
+        </tr>`
+    )
     .join('');
 }
 

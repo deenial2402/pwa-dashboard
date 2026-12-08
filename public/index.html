@@ -38,39 +38,83 @@
 
   <div id="app-view" class="app" hidden>
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">◆</span> Dashboard</div>
-      <nav>
-        <span class="nav-item active">Ringkasan</span>
-        <span class="nav-item">Analitik</span>
-        <span class="nav-item">Pengaturan</span>
+      <div class="brand">
+        <span class="brand-mark">◆</span>
+        <span class="brand-text">Dashboard</span>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="hourly" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Hourly</span>
+        </button>
       </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <span id="user-avatar" class="avatar">A</span>
+          <div class="user-meta">
+            <span class="muted small">Masuk sebagai</span>
+            <strong id="user-name">-</strong>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn-ghost btn-block" type="button">Keluar</button>
+      </div>
     </aside>
 
     <main>
       <header class="topbar">
         <div>
-          <h2>Ringkasan</h2>
+          <h2 id="page-title">Dashboard</h2>
           <small id="updated" class="muted"></small>
         </div>
-        <div class="top-actions">
-          <button id="refresh-btn" class="btn-ghost" type="button">Segarkan</button>
-          <span id="user-name" class="pill"></span>
-          <button id="logout-btn" class="btn-ghost" type="button">Keluar</button>
-        </div>
+        <button id="refresh-btn" class="btn-ghost" type="button">Segarkan</button>
       </header>
 
-      <section id="stats" class="stats"></section>
+      <!-- View: Dashboard -->
+      <div id="view-dashboard" class="view">
+        <section id="stats" class="stats"></section>
 
-      <section class="grid-2">
-        <div class="card">
-          <h3>Pendapatan 2026</h3>
-          <div id="chart"></div>
-        </div>
-        <div class="card">
-          <h3>Aktivitas Terbaru</h3>
-          <ul id="activities" class="activities"></ul>
-        </div>
-      </section>
+        <section class="grid-2">
+          <div class="card">
+            <h3>Pendapatan 2026</h3>
+            <div id="chart"></div>
+          </div>
+          <div class="card">
+            <h3>Aktivitas Terbaru</h3>
+            <ul id="activities" class="activities"></ul>
+          </div>
+        </section>
+      </div>
+
+      <!-- View: Hourly -->
+      <div id="view-hourly" class="view" hidden>
+        <section class="card">
+          <div class="card-head">
+            <h3>Order per Jam</h3>
+            <span class="muted small">Hari ini</span>
+          </div>
+          <div id="hourly-chart"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h3>Detail per Jam</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Jam</th><th>Order</th><th>Pendapatan</th><th>Stuck</th></tr>
+              </thead>
+              <tbody id="hourly-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 
