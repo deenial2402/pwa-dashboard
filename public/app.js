@@ -325,8 +325,13 @@ function renderSheet(rows = [], merges = []) {
   });
 
   const hasTitle = grid[0].filter(Boolean).length === 1;
-  const headRows = hasTitle ? [1, 2] : [0, 1];
-  const subRow = grid[headRows[1]] || [];
+  const firstHead = hasTitle ? 1 : 0;
+  let subIdx = firstHead + 1;
+  for (let r = firstHead; r < Math.min(H, 8); r++) {
+    if (grid[r].some((x) => /^%?\s*bagging$/i.test(x))) { subIdx = r; break; }
+  }
+  const subRow = grid[subIdx] || [];
+  const isHeadRow = (r) => r >= firstHead && r <= subIdx;
 
   let totalRow = -1;
   for (let r = H - 1; r >= 0; r--) {
@@ -336,7 +341,7 @@ function renderSheet(rows = [], merges = []) {
   let html = '';
   for (let r = 0; r < H; r++) {
     const isTitle = hasTitle && r === 0;
-    const isHead = headRows.includes(r);
+    const isHead = isHeadRow(r);
     const isTotal = r === totalRow;
     const rowCls = !isTitle && !isHead && !isTotal && r % 2 === 1 ? 'alt' : '';
 
@@ -362,7 +367,7 @@ function renderSheet(rows = [], merges = []) {
       if (isTitle) {
         cls.push('title');
       } else if (isHead) {
-        cls.push(r === headRows[0] ? 'grp' : 'sub');
+        cls.push(r === subIdx ? 'sub' : 'grp');
       } else if (isTotal) {
         cls.push('tot');
       } else {
