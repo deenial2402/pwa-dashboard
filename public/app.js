@@ -180,7 +180,7 @@ async function loadHourly() {
 
   try {
     const data = await api('/api/hourly');
-    renderSheet(data.rows);
+    renderSheet(data.rows, data.merges);
     $('#hourly-meta').textContent = 'Tab: ' + data.tab;
     $('#updated').innerHTML =
       '<span class="live-dot"></span>Diperbarui ' +
@@ -247,52 +247,84 @@ function renderActivities(items) {
     .join('');
 }
 
-/* Menampilkan sheet apa adanya: baris pertama sebagai header,
-   kolom dan baris kosong dibuang agar tabel lebih rapi. */
-function renderSheet(rows = []) {
+/* Menampilkan range B2:Z31 mengikuti layout sheet:
+   judul, header bertingkat (merge), isi tabel, dan baris total. */
+function renderSheet(rows = [], merges = []) {
   const table = $('#sheet');
+  const W = 25;
+
   if (!rows.length) {
     table.innerHTML = '<tbody><tr><td class="empty">Sheet kosong</td></tr></tbody>';
     return;
   }
 
-  const width = Math.max(...rows.map((r) => r.length));
-  const grid = rows
-    .map((r) => Array.from({ length: width }, (_, c) => (r[c] ?? '').toString().trim()))
-    .filter((r) => r.some((c) => c !== ''));
+  const H = rows.length;
+  const grid = rows.map((r) =>
+    Array.from({ length: W }, (_, c) => (r[c] ?? '').toString().trim())
+  );
 
-  const usedCols = Array.from({ length: width }, (_, c) => grid.some((r) => r[c] !== ''))
-    .map((used, c) => (used ? c : -1))
-    .filter((c) => c >= 0);
+  const origin = new Map();
+  const covered = new Set();
+  merges.forEach((m) => {
+    origin.set(`${m.r},${m.c}`, m);
+    for (let i = 0; i < m.rs; i++) {
+      for (let j = 0; j < m.cs; j++) {
+        if (i || j) covered.add(`${m.r + i},${m.c + j}`);
+      }
+    }
+  });
 
-  const clean = grid.map((r) => usedCols.map((c) => r[c]));
-  if (!clean.length) {
-    table.innerHTML = '<tbody><tr><td class="empty">Sheet kosong</td></tr></tbody>';
-    return;
+  const hasTitle = grid[0].filter(Boolean).length === 1;
+  const headRows = hasTitle ? [1, 2] : [0, 1];
+  const subRow = grid[headRows[1]] || [];
+
+  let totalRow = -1;
+  for (let r = H - 1; r >= 0; r--) {
+    if (/total/i.test(grid[r][0])) { totalRow = r; break; }
   }
 
-  const [head, ...body] = clean;
-  const isNum = (v) => /^-?[\d.,]+%?$/.test(v) && /\d/.test(v);
-  const cellClass = (v) => {
-    if (!isNum(v)) return '';
-    if (v.startsWith('-')) return 'num mark-down';
-    return 'num';
-  };
+  const colgroup =
+    '<colgroup>' +
+    Array.from({ length: W }, (_, c) =>
+      `<col style="width:${c === 0 ? 9 : (91 / (W - 1)).toFixed(3)}%">`
+    ).join('') +
+    '</colgroup>';
 
-  const thead = `<thead><tr>${head
-    .map((h) => `<th>${esc(h)}</th>`)
-    .join('')}</tr></thead>`;
+  let html = colgroup;
+  for (let r = 0; r < H; r++) {
+    html += '<tr>';
+    for (let c = 0; c < W; c++) {
+      if (covered.has(`${r},${c}`)) continue;
 
-  const tbody = `<tbody>${body
-    .map(
-      (r, i) =>
-        `<tr style="--d:${Math.min(i, 40) * 18}ms">${r
-          .map((v, j) => (j === 0 ? `<th>${esc(v)}</th>` : `<td class="${cellClass(v)}">${esc(v)}</td>`))
-          .join('')}</tr>`
-    )
-    .join('')}</tbody>`;
+      const v = grid[r][c];
+      const m = origin.get(`${r},${c}`);
+      let attrs = '';
+      if (m && m.cs > 1) attrs += ` colspan="${m.cs}"`;
+      if (m && m.rs > 1) attrs += ` rowspan="${m.rs}"`;
+      if (!m && hasTitle && r === 0 && c === 0) attrs += ` colspan="${W}"`;
 
-  table.innerHTML = thead + tbody;
+      const cls = [];
+      if (hasTitle && r === 0) {
+        cls.push('title');
+      } else if (headRows.includes(r)) {
+        cls.push(r === headRows[0] ? 'grp' : 'sub');
+      } else if (r === totalRow) {
+        cls.push('tot');
+      } else {
+        if (c === 0) cls.push('first');
+        if (c === 0 && /^(00|08|16):/.test(v)) cls.push('hl');
+        if (/^-/.test(v) && /\d/.test(v)) cls.push('neg');
+        if (/%$/.test(v) && /bagging/i.test(subRow[c] || '')) cls.push('pct');
+      }
+      if (c === 0 && /^\d{2}\/\d{2}\/\d{4}$/.test(v)) cls.push('dt');
+
+      html += `<td class="${cls.join(' ')}"${attrs}>${esc(v)}</td>`;
+    }
+    html += '</tr>';
+  }
+
+  table.innerHTML = html;
+  table.classList.add('fit');
 }
 
 if ('serviceWorker' in navigator) {

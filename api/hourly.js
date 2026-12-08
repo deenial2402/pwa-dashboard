@@ -24,18 +24,38 @@ module.exports = async function handler(req, res) {
     });
     const sheets = google.sheets({ version: 'v4', auth });
 
-    const range = `'${SHEET_TAB.replace(/'/g, "''")}'!A1:AZ300`;
-    const result = await sheets.spreadsheets.values.get({
-      spreadsheetId: GOOGLE_SHEET_ID,
-      range,
-      valueRenderOption: 'FORMATTED_VALUE',
-    });
+    const range = `'${SHEET_TAB.replace(/'/g, "''")}'!B2:Z31`;
+
+    const [valuesRes, metaRes] = await Promise.all([
+      sheets.spreadsheets.values.get({
+        spreadsheetId: GOOGLE_SHEET_ID,
+        range,
+        valueRenderOption: 'FORMATTED_VALUE',
+      }),
+      sheets.spreadsheets.get({
+        spreadsheetId: GOOGLE_SHEET_ID,
+        fields: 'sheets(properties(title),merges)',
+      }),
+    ]);
+
+    // Konversi merge dari koordinat sheet ke koordinat relatif terhadap B2:Z31
+    const sheet = (metaRes.data.sheets || []).find((s) => s.properties.title === SHEET_TAB);
+    const merges = (sheet?.merges || [])
+      .filter((m) => m.startRowIndex >= 1 && m.startRowIndex <= 30 &&
+                     m.startColumnIndex >= 1 && m.startColumnIndex <= 25)
+      .map((m) => ({
+        r: m.startRowIndex - 1,
+        c: m.startColumnIndex - 1,
+        rs: Math.min(m.endRowIndex, 31) - m.startRowIndex,
+        cs: Math.min(m.endColumnIndex, 26) - m.startColumnIndex,
+      }));
 
     res.setHeader('Cache-Control', 'private, no-store');
     res.status(200).json({
       tab: SHEET_TAB,
       generatedAt: new Date().toISOString(),
-      rows: result.data.values || [],
+      rows: valuesRes.data.values || [],
+      merges,
     });
   } catch (err) {
     console.error('Gagal membaca spreadsheet:', err.message);
