@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dashboard</title>
+  <meta name="description" content="Dashboard pribadi">
+  <meta name="theme-color" content="#6366f1">
+
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dashboard">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+  <section id="login-view" class="login" hidden>
+    <form id="login-form" class="card login-card">
+      <div class="brand-mark">◆</div>
+      <h1>Selamat datang</h1>
+      <p class="muted">Masuk untuk melanjutkan ke dashboard</p>
+
+      <label>
+        Username
+        <input id="username" name="username" autocomplete="username" required>
+      </label>
+      <label>
+        Password
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+
+      <p id="login-error" class="error" role="alert"></p>
+      <button id="login-btn" type="submit" class="btn-primary">Masuk</button>
+    </form>
+  </section>
+
+  <div id="app-view" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">◆</span> Dashboard</div>
+      <nav>
+        <span class="nav-item active">Ringkasan</span>
+        <span class="nav-item">Analitik</span>
+        <span class="nav-item">Pengaturan</span>
+      </nav>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <h2>Ringkasan</h2>
+          <small id="updated" class="muted"></small>
+        </div>
+        <div class="top-actions">
+          <button id="refresh-btn" class="btn-ghost" type="button">Segarkan</button>
+          <span id="user-name" class="pill"></span>
+          <button id="logout-btn" class="btn-ghost" type="button">Keluar</button>
+        </div>
+      </header>
+
+      <section id="stats" class="stats"></section>
+
+      <section class="grid-2">
+        <div class="card">
+          <h3>Pendapatan 2026</h3>
+          <div id="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Aktivitas Terbaru</h3>
+          <ul id="activities" class="activities"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
