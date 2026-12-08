@@ -3,6 +3,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', '
 const TITLES = { dashboard: 'Dashboard', hourly: 'Hourly' };
 const SIDEBAR_KEY = 'dash-pkydc-sidebar';
 let currentView = 'dashboard';
+let hourlyTimer = null;
+const HOURLY_INTERVAL = 5000; // cek perubahan tiap 5 detik
+let hourlyVersion = null;
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) =>
@@ -49,6 +52,7 @@ function replay(el, className) {
 function showLogin() {
   $('#app-view').hidden = true;
   $('#login-view').hidden = false;
+  updatePolling();
 }
 
 function showApp(user) {
@@ -57,6 +61,7 @@ function showApp(user) {
   $('#user-name').textContent = user;
   $('#user-avatar').textContent = user.charAt(0).toUpperCase();
   loadCurrentView();
+  updatePolling();
 }
 
 function switchView(name) {
@@ -67,6 +72,7 @@ function switchView(name) {
   $('#view-dashboard').hidden = name !== 'dashboard';
   $('#view-hourly').hidden = name !== 'hourly';
   $('#page-title').textContent = TITLES[name];
+  $('.topbar').hidden = name === 'hourly';
   replay($('.topbar h2'), 'swap');
 
   const view = name === 'dashboard' ? $('#view-dashboard') : $('#view-hourly');
@@ -75,6 +81,7 @@ function switchView(name) {
   view.style.animation = '';
 
   loadCurrentView();
+  updatePolling();
 }
 
 function setSidebarCollapsed(collapsed) {
@@ -150,6 +157,35 @@ document.querySelectorAll('.nav-item').forEach((btn) =>
 
 restoreSidebar();
 
+function updatePolling() {
+  clearInterval(hourlyTimer);
+  hourlyTimer = null;
+  const active = currentView === 'hourly' && !$('#app-view').hidden;
+  if (active) {
+    hourlyTimer = setInterval(() => {
+      if (!document.hidden) checkHourlyVersion();
+    }, HOURLY_INTERVAL);
+  }
+}
+
+// Saat kembali ke tab ini, langsung ambil data terbaru
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && currentView === 'hourly' && !$('#app-view').hidden) {
+    checkHourlyVersion();
+  }
+});
+
+async function checkHourlyVersion() {
+  try {
+    const { version } = await api('/api/hourly-version');
+    if (!version || version === hourlyVersion) return;
+    hourlyVersion = version;
+    await loadHourly();
+  } catch (err) {
+    if (err.status === 401) showLogin();
+  }
+}
+
 function loadCurrentView() {
   return currentView === 'hourly' ? loadHourly() : loadDashboard();
 }
@@ -181,7 +217,6 @@ async function loadHourly() {
   try {
     const data = await api('/api/hourly');
     renderSheet(data.rows, data.merges);
-    $('#hourly-meta').textContent = 'Tab: ' + data.tab;
     $('#updated').innerHTML =
       '<span class="live-dot"></span>Diperbarui ' +
       esc(new Date(data.generatedAt).toLocaleTimeString('id-ID'));

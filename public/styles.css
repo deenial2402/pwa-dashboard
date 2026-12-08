@@ -970,3 +970,48 @@ input:focus {
 .sheet.fit td.grp {
   white-space: normal;
 }
+
+/* ==========================================================
+   HOURLY: penuh satu layar, teks tidak terpotong
+   ========================================================== */
+.hourly-card {
+  height: calc(100dvh - 32px);
+  min-height: 0;
+  padding: 8px;
+  border-radius: 12px;
+}
+.hourly-card .sheet-wrap {
+  border-radius: 8px;
+}
+.sheet.fit td {
+  white-space: normal;
+  text-overflow: clip;
+  overflow: hidden;
+  word-break: break-word;
+  padding: 1px 2px;
+  line-height: 1.1;
+  font-size: clamp(8px, 0.76vw, 12px);
+}
+.sheet.fit td.first {
+  white-space: nowrap;
+}
+.sheet.fit td.title {
+  font-size: clamp(11px, 1.15vw, 16px);
+  white-space: nowrap;
+}
+.sheet.fit td.sub {
+  font-size: clamp(8px, 0.7vw, 11px);
+}
+.sheet.fit td.dt {
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .hourly-card {
+    height: auto;
+    padding: 12px;
+  }
+  .sheet.fit td {
+    white-space: nowrap;
+    font-size: 0.8rem;
+  }
+}
