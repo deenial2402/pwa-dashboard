@@ -1,8 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const TITLES = { dashboard: 'Dashboard', hourly: 'Hourly' };
-
-let currentView = 'dashboard';
+const SIDEBAR_KEY = 'dash-pkydc-sidebar';
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) =>
@@ -38,13 +37,31 @@ function showApp(user) {
 }
 
 function switchView(name) {
-  currentView = name;
   document.querySelectorAll('.nav-item').forEach((b) =>
     b.classList.toggle('active', b.dataset.view === name)
   );
   $('#view-dashboard').hidden = name !== 'dashboard';
   $('#view-hourly').hidden = name !== 'hourly';
   $('#page-title').textContent = TITLES[name];
+}
+
+function setSidebarCollapsed(collapsed) {
+  $('.app').classList.toggle('collapsed', collapsed);
+  const btn = $('#sidebar-toggle');
+  const label = collapsed ? 'Perbesar sidebar' : 'Minimize sidebar';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  try {
+    localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+  } catch {}
+}
+
+function restoreSidebar() {
+  let collapsed = false;
+  try {
+    collapsed = localStorage.getItem(SIDEBAR_KEY) === '1';
+  } catch {}
+  setSidebarCollapsed(collapsed);
 }
 
 async function init() {
@@ -87,9 +104,15 @@ $('#logout-btn').addEventListener('click', async () => {
 
 $('#refresh-btn').addEventListener('click', loadData);
 
+$('#sidebar-toggle').addEventListener('click', () => {
+  setSidebarCollapsed(!$('.app').classList.contains('collapsed'));
+});
+
 document.querySelectorAll('.nav-item').forEach((btn) =>
   btn.addEventListener('click', () => switchView(btn.dataset.view))
 );
+
+restoreSidebar();
 
 async function loadData() {
   try {
@@ -153,7 +176,6 @@ function renderActivities(items) {
 function renderHourly(rows = []) {
   if (!rows.length) return;
 
-  // Grafik batang order per jam
   const w = 720;
   const h = 240;
   const pad = 8;
@@ -165,7 +187,9 @@ function renderHourly(rows = []) {
       const bh = (r.orders / max) * (h - 36);
       const x = pad + i * bw + bw * 0.2;
       const y = h - 24 - bh;
-      const label = i % 3 === 0 ? `<text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis">${esc(r.hour)}</text>` : '';
+      const label = i % 3 === 0
+        ? `<text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis">${esc(r.hour)}</text>`
+        : '';
       return `
         <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="5" class="bar">
           <title>${esc(r.hour)} — ${r.orders} order</title>
@@ -175,7 +199,6 @@ function renderHourly(rows = []) {
 
   $('#hourly-chart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${bars}</svg>`;
 
-  // Tabel detail
   $('#hourly-body').innerHTML = rows
     .map(
       (r) => `

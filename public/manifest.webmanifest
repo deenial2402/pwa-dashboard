@@ -1,12 +1,12 @@
 {
-  "name": "Dashboard",
-  "short_name": "Dashboard",
-  "description": "Dashboard pribadi",
+  "name": "Dash-PKYDC",
+  "short_name": "Dash-PKYDC",
+  "description": "Dash-PKYDC",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f5f6fb",
-  "theme_color": "#6366f1",
+  "background_color": "#fffbf3",
+  "theme_color": "#f97316",
   "icons": [
     {
       "src": "/icon.svg",

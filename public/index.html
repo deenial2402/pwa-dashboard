@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Dashboard</title>
-  <meta name="description" content="Dashboard pribadi">
-  <meta name="theme-color" content="#6366f1">
+  <title>Dash-PKYDC</title>
+  <meta name="description" content="Dash-PKYDC">
+  <meta name="theme-color" content="#f97316">
 
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon.svg">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Dashboard">
+  <meta name="apple-mobile-web-app-title" content="Dash-PKYDC">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
   <section id="login-view" class="login" hidden>
     <form id="login-form" class="card login-card">
       <div class="brand-mark">◆</div>
-      <h1>Selamat datang</h1>
+      <h1>Dash-PKYDC</h1>
       <p class="muted">Masuk untuk melanjutkan ke dashboard</p>
 
       <label>
@@ -38,17 +38,22 @@
 
   <div id="app-view" class="app" hidden>
     <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark">◆</span>
-        <span class="brand-text">Dashboard</span>
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark">◆</span>
+          <span class="brand-text">Dash-PKYDC</span>
+        </div>
+        <button id="sidebar-toggle" class="icon-btn" type="button" aria-label="Minimize sidebar" title="Minimize sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
       </div>
 
       <nav class="nav">
-        <button class="nav-item active" data-view="dashboard" type="button">
+        <button class="nav-item active" data-view="dashboard" type="button" title="Dashboard">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
           <span>Dashboard</span>
         </button>
-        <button class="nav-item" data-view="hourly" type="button">
+        <button class="nav-item" data-view="hourly" type="button" title="Hourly">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <span>Hourly</span>
         </button>
@@ -62,7 +67,10 @@
             <strong id="user-name">-</strong>
           </div>
         </div>
-        <button id="logout-btn" class="btn-ghost btn-block" type="button">Keluar</button>
+        <button id="logout-btn" class="btn-ghost btn-block logout-btn" type="button" title="Keluar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span>Keluar</span>
+        </button>
       </div>
     </aside>
 
