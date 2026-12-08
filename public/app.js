@@ -292,8 +292,13 @@ function renderActivities(items) {
     .join('');
 }
 
-/* Menampilkan range B2:Z31 mengikuti layout sheet:
-   judul, header bertingkat (merge), isi tabel, dan baris total. */
+/* Menampilkan range B2:Z31 mengikuti layout sheet */
+const PCT_TONE = {
+  hi:  { bg: '#dcfce7', fg: '#166534' },
+  mid: { bg: '#fef3c7', fg: '#92400e' },
+  lo:  { bg: '#fee2e2', fg: '#b91c1c' },
+};
+
 function renderSheet(rows = [], merges = []) {
   const table = $('#sheet');
   const W = 25;
@@ -328,16 +333,14 @@ function renderSheet(rows = [], merges = []) {
     if (/total/i.test(grid[r][0])) { totalRow = r; break; }
   }
 
-  const colgroup =
-    '<colgroup>' +
-    Array.from({ length: W }, (_, c) =>
-      `<col style="width:${c === 0 ? 9 : (91 / (W - 1)).toFixed(3)}%">`
-    ).join('') +
-    '</colgroup>';
-
   let html = '';
   for (let r = 0; r < H; r++) {
-    html += '<tr>';
+    const isTitle = hasTitle && r === 0;
+    const isHead = headRows.includes(r);
+    const isTotal = r === totalRow;
+    const rowCls = !isTitle && !isHead && !isTotal && r % 2 === 1 ? 'alt' : '';
+
+    html += `<tr class="${rowCls}">`;
     for (let c = 0; c < W; c++) {
       if (covered.has(`${r},${c}`)) continue;
 
@@ -346,58 +349,44 @@ function renderSheet(rows = [], merges = []) {
       if (tm) {
         v = `${tm[1].padStart(2, '0')}:${tm[2]}-${tm[3].padStart(2, '0')}:${tm[4]}`;
       }
+
       const m = origin.get(`${r},${c}`);
       let attrs = '';
       if (m && m.cs > 1) attrs += ` colspan="${m.cs}"`;
       if (m && m.rs > 1) attrs += ` rowspan="${m.rs}"`;
-      if (!m && hasTitle && r === 0 && c === 0) attrs += ` colspan="${W}"`;
+      if (!m && isTitle && c === 0) attrs += ` colspan="${W}"`;
 
       const cls = [];
-      if (hasTitle && r === 0) {
+      let style = '';
+
+      if (isTitle) {
         cls.push('title');
-      } else if (headRows.includes(r)) {
+      } else if (isHead) {
         cls.push(r === headRows[0] ? 'grp' : 'sub');
-      } else if (r === totalRow) {
+      } else if (isTotal) {
         cls.push('tot');
       } else {
         if (c === 0) cls.push('first');
         if (c === 0 && /^(00|08|16):/.test(v)) cls.push('hl');
         if (/^-/.test(v) && /\d/.test(v)) cls.push('neg');
+
         if (/%$/.test(v) && /bagging/i.test(subRow[c] || '')) {
           const n = parseFloat(v);
-          cls.push(n >= 70 ? 'pct-hi' : n >= 60 ? 'pct-mid' : 'pct-lo');
+          const tone = n >= 70 ? 'hi' : n >= 60 ? 'mid' : 'lo';
+          cls.push('pct-' + tone);
+          style = ` style="background:${PCT_TONE[tone].bg};color:${PCT_TONE[tone].fg};"`;
         }
       }
+
       if (c === 0 && /^\d{2}\/\d{2}\/\d{4}$/.test(v)) cls.push('dt');
 
-      html += `<td class="${cls.join(' ')}"${attrs}>${esc(v)}</td>`;
+      html += `<td class="${cls.join(' ')}"${attrs}${style}>${esc(v)}</td>`;
     }
     html += '</tr>';
   }
 
   table.innerHTML = html;
   table.classList.add('fit');
-  fitSheet();
-}
-
-/* Mengecilkan huruf sampai seluruh tabel muat di layar tanpa scroll */
-function fitSheet() {
-  const table = $('#sheet');
-  const wrap = table.parentElement;
-  if (!table.classList.contains('fit') || window.matchMedia('(max-width: 820px)').matches) {
-    table.style.removeProperty('--fs');
-    return;
-  }
-  let fs = 14;
-  table.style.setProperty('--fs', fs + 'px');
-  while ((table.offsetWidth > wrap.clientWidth || table.offsetHeight > wrap.clientHeight) && fs > 6) {
-    fs -= 0.25;
-    table.style.setProperty('--fs', fs + 'px');
-  }
-}
-
-if (window.ResizeObserver) {
-  new ResizeObserver(() => fitSheet()).observe($('.sheet-wrap'));
 }
 
 if ('serviceWorker' in navigator) {

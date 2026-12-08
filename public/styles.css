@@ -1103,3 +1103,68 @@ input:focus {
   color: var(--down);
   font-weight: 600;
 }
+
+/* ==========================================================
+   HOURLY v3: ukuran teks seragam, latar nyaman dibaca
+   ========================================================== */
+.hourly-card {
+  background: #fffdf9;
+}
+.sheet.fit {
+  --cell-fs: clamp(9px, 0.72vw, 12.5px);
+  color: #1f2937;
+  font-size: var(--cell-fs);
+}
+.sheet.fit td {
+  font-size: var(--cell-fs);
+  font-weight: 400;
+  color: #1f2937;
+  background: #ffffff;
+  border-color: #ece3d2;
+  padding: 1px 3px;
+}
+.sheet.fit tr.alt td {
+  background: #fffaf2;
+}
+.sheet.fit td.first {
+  font-size: var(--cell-fs);
+  font-weight: 500;
+  background: #fdf6ea;
+  color: #7c2d12;
+}
+.sheet.fit td.title {
+  background: #f97316;
+  color: #ffffff;
+  font-size: clamp(11px, 1.1vw, 16px);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  border-color: #f97316;
+}
+.sheet.fit td.grp {
+  background: #fdeedd;
+  color: #9a3412;
+  font-weight: 600;
+}
+.sheet.fit td.sub {
+  background: #fdf6ea;
+  color: #7c2d12;
+  font-weight: 600;
+}
+.sheet.fit td.dt {
+  background: #f97316;
+  color: #ffffff;
+  font-weight: 600;
+}
+.sheet.fit td.tot {
+  background: #fdeedd;
+  color: #7c2d12;
+  font-weight: 600;
+  border-top: 2px solid #f97316;
+}
+.sheet.fit td.neg {
+  color: #dc2626;
+  font-weight: 600;
+}
+.sheet.fit td.hl {
+  box-shadow: inset 0 0 0 2px #dc2626;
+}
