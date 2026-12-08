@@ -457,3 +457,316 @@ tbody tr:hover { background: var(--primary-soft); }
   .grid-2 { grid-template-columns: 1fr; }
   main { padding: 16px; }
 }
+
+/* ==========================================================
+   ANIMASI
+   ========================================================== */
+
+/* Entrance: kartu dan blok naik perlahan */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes row-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes grow {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 8px 20px -8px var(--primary); }
+  50%      { box-shadow: 0 10px 30px -4px var(--primary); }
+}
+@keyframes pulse-dot {
+  0%   { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55); }
+  70%  { box-shadow: 0 0 0 8px rgba(249, 115, 22, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes bg-drift {
+  0%, 100% { background-position: 0% 0%, 0 0; }
+  50%      { background-position: 8% 4%, 0 0; }
+}
+
+/* Latar login yang bergerak pelan */
+.login {
+  background:
+    radial-gradient(900px 500px at 15% -10%, #ffd7b088, transparent 70%),
+    radial-gradient(700px 500px at 100% 110%, #fed7aa66, transparent 70%),
+    var(--bg);
+  animation: bg-drift 14s ease-in-out infinite;
+}
+
+.login-card {
+  animation: rise 0.7s var(--ease) both;
+}
+.login .brand-mark {
+  animation: float 4s ease-in-out infinite, glow 3s ease-in-out infinite;
+}
+.login .login-card > * {
+  animation: rise 0.6s var(--ease) both;
+}
+.login .login-card > *:nth-child(1) { animation-delay: 0.05s; }
+.login .login-card > *:nth-child(2) { animation-delay: 0.12s; }
+.login .login-card > *:nth-child(3) { animation-delay: 0.19s; }
+.login .login-card > *:nth-child(4) { animation-delay: 0.26s; }
+.login .login-card > *:nth-child(5) { animation-delay: 0.33s; }
+.login .login-card > *:nth-child(6) { animation-delay: 0.40s; }
+
+/* Sidebar: masuk dari kiri, logo berdenyut halus */
+.sidebar {
+  animation: slide-in-left 0.6s var(--ease) both;
+}
+.sidebar .brand-mark {
+  animation: glow 3.5s ease-in-out infinite;
+}
+.brand-text {
+  transition: opacity 0.25s var(--ease), width 0.3s var(--ease);
+}
+
+.nav-item {
+  animation: slide-in-left 0.5s var(--ease) both;
+}
+.nav-item:nth-child(1) { animation-delay: 0.15s; }
+.nav-item:nth-child(2) { animation-delay: 0.22s; }
+
+.nav-item svg {
+  transition: transform 0.35s var(--ease);
+}
+.nav-item:hover svg {
+  transform: scale(1.15) rotate(-6deg);
+}
+.nav-item.active svg {
+  animation: pop 0.45s var(--ease);
+}
+@keyframes pop {
+  0%   { transform: scale(0.7); }
+  60%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.nav-item:active,
+.btn-primary:active,
+.btn-ghost:active,
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.nav-item span {
+  transition: opacity 0.2s var(--ease);
+}
+
+/* Avatar berputar pelan saat hover */
+.avatar {
+  transition: transform 0.4s var(--ease);
+}
+.user-card:hover .avatar {
+  transform: rotate(-10deg) scale(1.06);
+}
+
+/* Tombol collapse: animasi saat diklik */
+#sidebar-toggle svg {
+  transition: transform 0.4s var(--ease);
+}
+#sidebar-toggle:hover svg {
+  transform: translateX(-2px);
+}
+.app.collapsed #sidebar-toggle:hover svg {
+  transform: rotate(180deg) translateX(-2px);
+}
+
+/* Konten utama: judul dan topbar */
+.topbar h2 {
+  transition: opacity 0.3s var(--ease);
+}
+.topbar h2.swap {
+  animation: slide-in-left 0.4s var(--ease) both;
+}
+.topbar > div {
+  animation: slide-in-left 0.5s var(--ease) both;
+}
+.topbar > .btn-ghost {
+  animation: rise 0.5s var(--ease) 0.2s both;
+}
+
+/* Tombol refresh berputar saat dipakai */
+#refresh-btn.spinning svg,
+#refresh-btn.spinning {
+  animation: none;
+}
+#refresh-btn.spinning .refresh-icon {
+  animation: spin 0.8s linear infinite;
+}
+.refresh-icon {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 6px;
+  transition: transform 0.4s var(--ease);
+}
+#refresh-btn:hover .refresh-icon {
+  transform: rotate(90deg);
+}
+
+/* Indikator live */
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin-right: 6px;
+  vertical-align: middle;
+  animation: pulse-dot 2s infinite;
+}
+
+/* Kartu: entrance berurutan dan naik saat hover */
+.view > section,
+.view > .card {
+  animation: rise 0.6s var(--ease) both;
+}
+.view > *:nth-child(1) { animation-delay: 0.05s; }
+.view > *:nth-child(2) { animation-delay: 0.15s; }
+.view > *:nth-child(3) { animation-delay: 0.25s; }
+
+.stats > .card {
+  animation: rise 0.6s var(--ease) both;
+}
+.stats > .card:nth-child(1) { animation-delay: 0.1s; }
+.stats > .card:nth-child(2) { animation-delay: 0.18s; }
+.stats > .card:nth-child(3) { animation-delay: 0.26s; }
+.stats > .card:nth-child(4) { animation-delay: 0.34s; }
+
+.stats > .card,
+.grid-2 > .card,
+.view > .card {
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.35s;
+}
+.stats > .card:hover,
+.grid-2 > .card:hover,
+.view > .card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -16px rgba(249, 115, 22, 0.35);
+  border-color: #fdba74;
+}
+
+.stat-value {
+  font-variant-numeric: tabular-nums;
+}
+.stat-value.counting {
+  color: var(--primary);
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.delta.up::before,
+.delta.down::before {
+  display: none;
+}
+.delta.up {
+  animation: slide-in-left 0.5s var(--ease) 0.5s both;
+}
+.delta.down {
+  animation: slide-in-left 0.5s var(--ease) 0.5s both;
+}
+
+/* Grafik batang tumbuh dari bawah */
+.bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: grow 0.9s var(--ease) both;
+  animation-delay: var(--d, 0ms);
+}
+.bar:hover {
+  filter: brightness(1.08);
+  opacity: 1;
+}
+
+#chart text,
+#hourly-chart text {
+  animation: rise 0.5s var(--ease) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Aktivitas: masuk satu per satu */
+.activities li {
+  animation: row-in 0.5s var(--ease) both;
+  animation-delay: var(--d, 0ms);
+  transition: transform 0.25s var(--ease), color 0.25s;
+}
+.activities li:hover {
+  transform: translateX(4px);
+  color: var(--primary);
+}
+
+/* Tabel per jam: baris masuk berurutan */
+tbody tr {
+  animation: row-in 0.45s var(--ease) both;
+  animation-delay: var(--d, 0ms);
+  transition: background 0.2s;
+}
+.badge {
+  transition: transform 0.2s var(--ease);
+}
+tbody tr:hover .badge {
+  transform: scale(1.08);
+}
+
+/* Shimmer saat memuat */
+.loading .stat-value,
+.loading .activities li {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--cream) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  color: transparent;
+  border-radius: 8px;
+}
+
+/* Login error goyang */
+.error.shake {
+  animation: shake 0.4s var(--ease);
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-6px); }
+  75%      { transform: translateX(6px); }
+}
+
+input {
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.15);
+  outline: none;
+}
+
+/* Hormati pengaturan "kurangi gerakan" di perangkat */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

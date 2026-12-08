@@ -23,6 +23,36 @@ async function api(path, options = {}) {
   return data;
 }
 
+/* Angka yang naik perlahan (count-up) */
+function countUp(el, target, decimals = 0, duration = 1000) {
+  const start = performance.now();
+  const from = 0;
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  el.classList.add('counting');
+
+  function frame(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const value = from + (target - from) * ease(t);
+    el.textContent = value.toLocaleString('id-ID', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      el.classList.remove('counting');
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* Memulai ulang animasi CSS pada elemen */
+function replay(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
 function showLogin() {
   $('#app-view').hidden = true;
   $('#login-view').hidden = false;
@@ -43,6 +73,13 @@ function switchView(name) {
   $('#view-dashboard').hidden = name !== 'dashboard';
   $('#view-hourly').hidden = name !== 'hourly';
   $('#page-title').textContent = TITLES[name];
+  replay($('.topbar h2'), 'swap');
+
+  // Jalankan ulang animasi entrance pada view yang tampil
+  const view = name === 'dashboard' ? $('#view-dashboard') : $('#view-hourly');
+  view.style.animation = 'none';
+  void view.offsetWidth;
+  view.style.animation = '';
 }
 
 function setSidebarCollapsed(collapsed) {
@@ -78,7 +115,9 @@ $('#login-form').addEventListener('submit', async (e) => {
   const btn = $('#login-btn');
   const error = $('#login-error');
   error.textContent = '';
+  error.classList.remove('shake');
   btn.disabled = true;
+  btn.textContent = 'Memeriksa...';
 
   try {
     const { user } = await api('/api/login', {
@@ -92,8 +131,10 @@ $('#login-form').addEventListener('submit', async (e) => {
     showApp(user);
   } catch (err) {
     error.textContent = err.message;
+    replay(error, 'shake');
   } finally {
     btn.disabled = false;
+    btn.textContent = 'Masuk';
   }
 });
 
@@ -115,16 +156,24 @@ document.querySelectorAll('.nav-item').forEach((btn) =>
 restoreSidebar();
 
 async function loadData() {
+  const refreshBtn = $('#refresh-btn');
+  refreshBtn.classList.add('spinning');
+  document.querySelector('.app').classList.add('loading');
+
   try {
     const data = await api('/api/data');
     renderStats(data.stats);
     renderChart(data.revenue);
     renderActivities(data.activities);
     renderHourly(data.hourly);
-    $('#updated').textContent =
-      'Diperbarui ' + new Date(data.generatedAt).toLocaleTimeString('id-ID');
+    $('#updated').innerHTML =
+      '<span class="live-dot"></span>Diperbarui ' +
+      esc(new Date(data.generatedAt).toLocaleTimeString('id-ID'));
   } catch (err) {
     if (err.status === 401) showLogin();
+  } finally {
+    refreshBtn.classList.remove('spinning');
+    document.querySelector('.app').classList.remove('loading');
   }
 }
 
@@ -132,16 +181,21 @@ function renderStats(stats) {
   $('#stats').innerHTML = stats
     .map((s) => {
       const up = s.delta >= 0;
+      const decimals = Number.isInteger(s.value) ? 0 : 1;
       return `
         <div class="card">
           <div class="stat-label">${esc(s.label)}</div>
-          <div class="stat-value">${Number(s.value).toLocaleString('id-ID')}</div>
+          <div class="stat-value" data-value="${Number(s.value)}" data-decimals="${decimals}">0</div>
           <div class="delta ${up ? 'up' : 'down'}">
             ${up ? '▲' : '▼'} ${Math.abs(s.delta)}%
           </div>
         </div>`;
     })
     .join('');
+
+  document.querySelectorAll('.stat-value').forEach((el) => {
+    countUp(el, Number(el.dataset.value), Number(el.dataset.decimals), 1100);
+  });
 }
 
 function renderChart(values) {
@@ -156,11 +210,12 @@ function renderChart(values) {
       const bh = (v / max) * (h - 30);
       const x = pad + i * bw + bw * 0.2;
       const y = h - 24 - bh;
+      const d = `${i * 70}ms`;
       return `
-        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="6" class="bar">
+        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="6" class="bar" style="--d:${d}">
           <title>${MONTHS[i] ?? ''}: ${v}</title>
         </rect>
-        <text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis">${MONTHS[i] ?? ''}</text>`;
+        <text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis" style="--d:${i * 70 + 300}ms">${MONTHS[i] ?? ''}</text>`;
     })
     .join('');
 
@@ -169,7 +224,10 @@ function renderChart(values) {
 
 function renderActivities(items) {
   $('#activities').innerHTML = items
-    .map((a) => `<li><span>${esc(a.title)}</span><span class="muted">${esc(a.time)}</span></li>`)
+    .map(
+      (a, i) =>
+        `<li style="--d:${i * 90 + 200}ms"><span>${esc(a.title)}</span><span class="muted">${esc(a.time)}</span></li>`
+    )
     .join('');
 }
 
@@ -187,11 +245,12 @@ function renderHourly(rows = []) {
       const bh = (r.orders / max) * (h - 36);
       const x = pad + i * bw + bw * 0.2;
       const y = h - 24 - bh;
+      const d = `${i * 40}ms`;
       const label = i % 3 === 0
-        ? `<text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis">${esc(r.hour)}</text>`
+        ? `<text x="${x + bw * 0.3}" y="${h - 6}" text-anchor="middle" class="axis" style="--d:${i * 40 + 300}ms">${esc(r.hour)}</text>`
         : '';
       return `
-        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="5" class="bar">
+        <rect x="${x}" y="${y}" width="${bw * 0.6}" height="${bh}" rx="5" class="bar" style="--d:${d}">
           <title>${esc(r.hour)} — ${r.orders} order</title>
         </rect>${label}`;
     })
@@ -201,8 +260,8 @@ function renderHourly(rows = []) {
 
   $('#hourly-body').innerHTML = rows
     .map(
-      (r) => `
-        <tr>
+      (r, i) => `
+        <tr style="--d:${i * 25}ms">
           <td>${esc(r.hour)}</td>
           <td class="num">${Number(r.orders).toLocaleString('id-ID')}</td>
           <td class="num">Rp ${Number(r.revenue).toLocaleString('id-ID')}</td>

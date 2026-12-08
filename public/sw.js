@@ -1,4 +1,4 @@
-const CACHE = 'dash-pkydc-v3';
+const CACHE = 'dash-pkydc-v4';
 const SHELL = [
   '/',
   '/index.html',
