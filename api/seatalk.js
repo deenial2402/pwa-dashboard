@@ -131,10 +131,18 @@ body { font-family: 'RobotoEmbed', system-ui, sans-serif; min-height: 0; height:
 }
 
 async function renderPng(rows, merges) {
+  const executablePath = await chromium.executablePath();
+
+  // Library sistem (libnss3 dan lainnya) dibawa oleh paket chromium di /tmp/al2023/lib
+  const libDir = '/tmp/al2023/lib';
+  if (fs.existsSync(libDir)) {
+    process.env.LD_LIBRARY_PATH = `${libDir}:${process.env.LD_LIBRARY_PATH || ''}`;
+  }
+
   const browser = await puppeteer.launch({
     args: chromium.args,
     defaultViewport: { width: VIEW_W, height: 1000, deviceScaleFactor: 1 },
-    executablePath: await chromium.executablePath(),
+    executablePath,
     headless: true,
   });
   try {
