@@ -1,7 +1,6 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { execFileSync } = require('child_process');
 const chromium = require('@sparticuz/chromium');
 const puppeteer = require('puppeteer-core');
 const { safeEqual } = require('../lib/auth');
@@ -132,15 +131,66 @@ body { font-family: 'RobotoEmbed', system-ui, sans-serif; min-height: 0; height:
 <body><div id="shot"><div class="sheet-wrap"><table id="sheet" class="sheet fit"><tbody>${body}</tbody></table></div></div></body></html>`;
 }
 
+/* Pembaca tar sederhana (tanpa program tar), mendukung file, folder, symlink, dan hardlink */
+function extractTar(buf, dest) {
+  const root = path.resolve(dest);
+  let off = 0;
+  let longName = null;
+
+  while (off + 512 <= buf.length) {
+    const header = buf.subarray(off, off + 512);
+    if (header.every((b) => b === 0)) break;
+
+    const str = (s, e) => header.subarray(s, e).toString('utf8').replace(/\0.*$/s, '');
+    let name = str(0, 100);
+    const prefix = str(345, 500);
+    if (prefix) name = prefix + '/' + name;
+
+    const size = parseInt(str(124, 136).trim() || '0', 8) || 0;
+    const mode = parseInt(str(100, 108).trim() || '644', 8) || 0o644;
+    const t = header[156] === 0 ? '0' : String.fromCharCode(header[156]);
+    const linkName = str(157, 257);
+
+    const dataStart = off + 512;
+    const data = buf.subarray(dataStart, dataStart + size);
+    off = dataStart + Math.ceil(size / 512) * 512;
+
+    if (t === 'L') { longName = data.toString('utf8').replace(/\0.*$/s, ''); continue; }
+    if (t === 'x' || t === 'g') continue;
+    if (longName) { name = longName; longName = null; }
+
+    const target = path.resolve(root, name);
+    if (target !== root && !target.startsWith(root + path.sep)) continue;
+
+    if (t === '5') {
+      fs.mkdirSync(target, { recursive: true });
+    } else if (t === '2') {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      try { fs.unlinkSync(target); } catch (_) {}
+      fs.symlinkSync(linkName, target);
+    } else if (t === '1') {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(path.resolve(root, linkName), target);
+    } else if (t === '0') {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, data);
+      fs.chmodSync(target, mode);
+    }
+  }
+}
+
 /* Paket chromium tidak mengekstrak library al2023 di Vercel ini, jadi kita ekstrak sendiri */
 function ensureAl2023() {
   const libDir = '/tmp/al2023/lib';
   if (fs.existsSync(libDir)) return libDir;
 
   const br = path.join(ROOT, 'node_modules', '@sparticuz', 'chromium', 'bin', 'al2023.tar.br');
-  const tarPath = '/tmp/al2023.tar';
-  fs.writeFileSync(tarPath, zlib.brotliDecompressSync(fs.readFileSync(br)));
-  execFileSync('tar', ['-xf', tarPath, '-C', '/tmp']);
+  const tarBuf = zlib.brotliDecompressSync(fs.readFileSync(br));
+  extractTar(tarBuf, '/tmp');
+
+  if (!fs.existsSync(libDir)) {
+    throw new Error('Ekstraksi al2023 selesai, tetapi ' + libDir + ' tidak ditemukan');
+  }
   return libDir;
 }
 
