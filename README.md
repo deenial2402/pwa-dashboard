@@ -72,8 +72,8 @@ Jika deployment diproteksi Vercel Authentication, buat **Protection Bypass for A
 
 Apps Script (`apps-script/`):
 
-1. `sync-hourly.gs`: pasang trigger dengan `installTriggers()`.
-2. `bot-hourly.gs`: pasang trigger dengan `installBotTrigger()`, lalu tes dengan `testKirim()`.
+1. Semua kode ada di `hourly-all.gs` (satu file). Pasang trigger sinkronisasi dengan `installTriggers()`.
+2. Pasang trigger bot dengan `installBotTrigger()`, lalu tes dengan `testKirim()`.
 3. Script Properties yang dibutuhkan: `BOT_SECRET` dan `VERCEL_BYPASS`.
 
-Kedua file boleh berada di project Apps Script yang sama. Masing-masing fungsi pemasang trigger hanya menghapus trigger miliknya sendiri.
+Masing-masing fungsi pemasang trigger hanya menghapus trigger miliknya sendiri.

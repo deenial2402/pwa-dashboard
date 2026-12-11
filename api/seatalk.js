@@ -1,4 +1,3 @@
-const fs = require('fs');
 const path = require('path');
 const { Resvg } = require('@resvg/resvg-js');
 const { safeEqual } = require('../lib/auth');
@@ -87,11 +86,10 @@ function buildSvg(title, rows, merges) {
 
 function renderPng(title, rows, merges) {
   const svg = buildSvg(title, rows, merges);
-  const fontBuffer = fs.readFileSync(FONT_FILE);
   const resvg = new Resvg(svg, {
     font: {
       loadSystemFonts: false,
-      fontBuffers: [fontBuffer],
+      fontFiles: [FONT_FILE],
       defaultFontFamily: FONT_FAMILY,
     },
   });
