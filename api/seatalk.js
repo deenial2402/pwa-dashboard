@@ -139,6 +139,17 @@ async function renderPng(rows, merges) {
     process.env.LD_LIBRARY_PATH = `${libDir}:${process.env.LD_LIBRARY_PATH || ''}`;
   }
 
+  // Diagnosa: tampilkan di Vercel Logs (baris DEBUG chromium)
+  const listDir = (d) => { try { return fs.readdirSync(d); } catch (e) { return 'tidak ada'; } };
+  console.log('DEBUG chromium', JSON.stringify({
+    executablePath,
+    tmp: listDir('/tmp'),
+    al2023: listDir('/tmp/al2023'),
+    al2023lib: listDir(libDir),
+    ld: process.env.LD_LIBRARY_PATH,
+    node: process.version,
+  }));
+
   const browser = await puppeteer.launch({
     args: chromium.args,
     defaultViewport: { width: VIEW_W, height: 1000, deviceScaleFactor: 1 },
