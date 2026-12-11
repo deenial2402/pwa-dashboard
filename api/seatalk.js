@@ -1,5 +1,10 @@
+const fs = require('fs');
+const path = require('path');
 const { Resvg } = require('@resvg/resvg-js');
 const { safeEqual } = require('../lib/auth');
+
+const FONT_FILE = path.join(__dirname, '..', 'fonts', 'Roboto-Regular.ttf');
+const FONT_FAMILY = 'Roboto';
 
 const COLS = 25; // kolom B..Z
 const ROWS = 30; // baris 2..31
@@ -52,7 +57,7 @@ function buildSvg(title, rows, merges) {
 
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`;
   svg += `<rect width="100%" height="100%" fill="#ffffff"/>`;
-  svg += `<text x="${PAD}" y="${PAD + 24}" font-family="sans-serif" font-size="20" font-weight="bold" fill="#0f172a">${esc(title)}</text>`;
+  svg += `<text x="${PAD}" y="${PAD + 24}" font-family="${FONT_FAMILY}" font-size="20" font-weight="bold" fill="#0f172a">${esc(title)}</text>`;
 
   for (let r = 0; r < nRows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -72,7 +77,7 @@ function buildSvg(title, rows, merges) {
       if (text) {
         const tx = numeric ? x + w - 6 : x + 6;
         const anchor = numeric ? 'end' : 'start';
-        svg += `<text x="${tx}" y="${y + CELL_H * 0.7}" font-family="sans-serif" font-size="12" text-anchor="${anchor}" fill="#0f172a">${esc(text)}</text>`;
+        svg += `<text x="${tx}" y="${y + CELL_H * 0.7}" font-family="${FONT_FAMILY}" font-size="12" text-anchor="${anchor}" fill="#0f172a">${esc(text)}</text>`;
       }
     }
   }
@@ -82,7 +87,15 @@ function buildSvg(title, rows, merges) {
 
 function renderPng(title, rows, merges) {
   const svg = buildSvg(title, rows, merges);
-  return new Resvg(svg, { font: { loadSystemFonts: true } }).render().asPng();
+  const fontBuffer = fs.readFileSync(FONT_FILE);
+  const resvg = new Resvg(svg, {
+    font: {
+      loadSystemFonts: false,
+      fontBuffers: [fontBuffer],
+      defaultFontFamily: FONT_FAMILY,
+    },
+  });
+  return resvg.render().asPng();
 }
 
 module.exports = async function handler(req, res) {
