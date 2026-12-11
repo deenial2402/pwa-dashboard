@@ -256,9 +256,20 @@ async function renderPng(rows, merges) {
   try {
     const page = await browser.newPage();
     await page.setContent(buildPage(rows, merges), { waitUntil: 'load' });
+    // CSS website membatasi tinggi halaman ke layar, jadi buka batasan itu agar tabel utuh
+    await page.addStyleTag({
+      content: 'html, body { height: auto !important; max-height: none !important; overflow: visible !important; } #shot, #shot * { max-height: none !important; overflow: visible !important; }',
+    });
     await page.evaluate(() => document.fonts.ready);
-    const el = await page.$('#shot');
-    return await el.screenshot({ type: 'png' });
+    const box = await page.$eval('#shot', (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y + window.scrollY, width: r.width, height: el.scrollHeight };
+    });
+    return await page.screenshot({
+      type: 'png',
+      captureBeyondViewport: true,
+      clip: { x: box.x, y: box.y, width: box.width, height: box.height },
+    });
   } finally {
     await browser.close();
   }
