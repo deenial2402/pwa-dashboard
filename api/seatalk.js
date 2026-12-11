@@ -125,10 +125,10 @@ html, body { margin: 0; background: #fffbf3; }
 body { font-family: 'RobotoEmbed', system-ui, sans-serif; min-height: 0; height: auto; display: block; }
 #shot { width: ${VIEW_W}px; box-sizing: border-box; padding: 12px; background: #fffbf3; }
 #shot .sheet-wrap { max-height: none; height: auto; overflow: visible; margin: 0; }
-.sheet.fit { width: 100%; height: auto; table-layout: auto; font-size: 13px; }
+.sheet.fit { width: 100%; height: auto; table-layout: fixed; font-size: 13px; }
 .sheet.fit th, .sheet.fit td { white-space: nowrap; overflow: visible; text-overflow: clip; padding: 4px 6px; }
 </style></head>
-<body><div id="shot"><div class="sheet-wrap"><table id="sheet" class="sheet fit"><tbody>${body}</tbody></table></div></div></body></html>`;
+<body><div id="shot"><div class="sheet-wrap"><table id="sheet" class="sheet fit"><colgroup><col style="width:112px">${'<col>'.repeat(W - 1)}</colgroup><tbody>${body}</tbody></table></div></div></body></html>`;
 }
 
 /* Pembaca tar sederhana (tanpa program tar), mendukung file, folder, symlink, dan hardlink */
