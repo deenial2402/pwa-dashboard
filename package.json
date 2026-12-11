@@ -8,6 +8,6 @@
     "puppeteer-core": "23.11.1"
   },
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   }
 }
