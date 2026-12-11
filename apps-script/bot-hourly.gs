@@ -14,7 +14,7 @@ const CONFIG = {
   SHEET_TAB: 'Report Hourly',
   RANGE: 'B2:Z31',
   BOT_TAB: '_bot',
-  BOT_URL: 'https://pwa-dashboard-pq8o9tpcm-nil-d610.vercel.app/api/seatalk',
+  BOT_URL: 'https://pwa-dashboard-wine.vercel.app/api/seatalk',
   STABLE_MINUTES: 7,
   TZ: 'Asia/Jakarta',
   FIRST_ROW: 2,
