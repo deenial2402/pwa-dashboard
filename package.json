@@ -1,9 +1,10 @@
 {
   "name": "pwa-dashboard",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "dependencies": {
-    "@resvg/resvg-js": "^2.6.2",
-    "googleapis": "^144.0.0"
+    "@sparticuz/chromium": "131.0.1",
+    "googleapis": "^144.0.0",
+    "puppeteer-core": "23.11.1"
   }
 }

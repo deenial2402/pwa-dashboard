@@ -2,7 +2,9 @@
   "outputDirectory": "public",
   "functions": {
     "api/seatalk.js": {
-      "includeFiles": "fonts/**"
+      "includeFiles": "{fonts/**,public/styles.css}",
+      "maxDuration": 30,
+      "memory": 2048
     }
   },
   "headers": [
