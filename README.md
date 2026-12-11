@@ -56,3 +56,24 @@ Langkah:
 2. Unduh kuncinya dalam format JSON.
 3. Buka spreadsheet, klik **Share**, lalu tambahkan email service account (contoh `nama@proyek.iam.gserviceaccount.com`) dengan akses **Viewer**.
 4. Isi ketiga environment variable di atas, lalu Redeploy.
+
+## Bot Seatalk (gambar tabel per jam)
+
+Endpoint `/api/seatalk` menerima data B2:Z31 dari Apps Script, membuat gambar PNG, lalu mengirimnya ke grup Seatalk.
+
+Tambahan environment variable di Vercel:
+
+| Nama | Keterangan |
+|---|---|
+| `BOT_SECRET` | Kunci rahasia antara Apps Script dan endpoint. Nilainya harus sama dengan Script Property `BOT_SECRET` |
+| `SEATALK_WEBHOOK` | URL webhook bot grup Seatalk. Jangan commit ke repo |
+
+Jika deployment diproteksi Vercel Authentication, buat **Protection Bypass for Automation** di Settings → Deployment Protection, lalu simpan nilainya di Script Property `VERCEL_BYPASS` pada project Apps Script.
+
+Apps Script (`apps-script/`):
+
+1. `sync-hourly.gs`: pasang trigger dengan `installTriggers()`.
+2. `bot-hourly.gs`: pasang trigger dengan `installBotTrigger()`, lalu tes dengan `testKirim()`.
+3. Script Properties yang dibutuhkan: `BOT_SECRET` dan `VERCEL_BYPASS`.
+
+Kedua file boleh berada di project Apps Script yang sama. Masing-masing fungsi pemasang trigger hanya menghapus trigger miliknya sendiri.

@@ -17,7 +17,6 @@ function syncHourly() {
     sync.hideSheet();
   }
 
-  // Nilai yang tampil (sudah termasuk hasil formula)
   const values = src.getRange(SOURCE_RANGE).getDisplayValues();
   const digest = Utilities.computeDigest(
     Utilities.DigestAlgorithm.MD5,
@@ -27,7 +26,6 @@ function syncHourly() {
     .map((b) => ((b < 0 ? b + 256 : b).toString(16)).padStart(2, '0'))
     .join('');
 
-  // Tulis hanya jika berubah, agar tidak membuat update yang tidak perlu
   const current = sync.getRange('A1').getValue();
   if (current !== hash) {
     sync.getRange('A1').setValue(hash);
@@ -36,12 +34,13 @@ function syncHourly() {
 }
 
 /**
- * Jalankan SEKALI dari editor Apps Script untuk memasang trigger.
- * - onEdit: langsung saat ada yang mengetik atau mengubah sel secara manual
- * - time-driven tiap 1 menit: menangkap perubahan dari formula atau IMPORTRANGE
+ * Jalankan SEKALI dari editor untuk memasang trigger sinkronisasi.
+ * Hanya menghapus trigger 'syncHourly' lama, trigger 'tick' bot tidak ikut terhapus.
  */
 function installTriggers() {
-  ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'syncHourly')
+    .forEach((t) => ScriptApp.deleteTrigger(t));
 
   ScriptApp.newTrigger('syncHourly')
     .forSpreadsheet(SpreadsheetApp.getActive())
