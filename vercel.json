@@ -2,7 +2,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/seatalk.js": {
-      "includeFiles": "{fonts/**,public/styles.css}",
+      "includeFiles": "{fonts/**,public/styles.css,node_modules/@sparticuz/chromium/bin/**}",
       "maxDuration": 30,
       "memory": 2048
     }
@@ -10,7 +10,12 @@
   "headers": [
     {
       "source": "/sw.js",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ]
 }

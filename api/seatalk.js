@@ -1,5 +1,7 @@
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
+const { execFileSync } = require('child_process');
 const chromium = require('@sparticuz/chromium');
 const puppeteer = require('puppeteer-core');
 const { safeEqual } = require('../lib/auth');
@@ -130,14 +132,23 @@ body { font-family: 'RobotoEmbed', system-ui, sans-serif; min-height: 0; height:
 <body><div id="shot"><div class="sheet-wrap"><table id="sheet" class="sheet fit"><tbody>${body}</tbody></table></div></div></body></html>`;
 }
 
+/* Paket chromium tidak mengekstrak library al2023 di Vercel ini, jadi kita ekstrak sendiri */
+function ensureAl2023() {
+  const libDir = '/tmp/al2023/lib';
+  if (fs.existsSync(libDir)) return libDir;
+
+  const br = path.join(ROOT, 'node_modules', '@sparticuz', 'chromium', 'bin', 'al2023.tar.br');
+  const tarPath = '/tmp/al2023.tar';
+  fs.writeFileSync(tarPath, zlib.brotliDecompressSync(fs.readFileSync(br)));
+  execFileSync('tar', ['-xf', tarPath, '-C', '/tmp']);
+  return libDir;
+}
+
 async function renderPng(rows, merges) {
   const executablePath = await chromium.executablePath();
 
-  // Library sistem (libnss3 dan lainnya) dibawa oleh paket chromium di /tmp/al2023/lib
-  const libDir = '/tmp/al2023/lib';
-  if (fs.existsSync(libDir)) {
-    process.env.LD_LIBRARY_PATH = `${libDir}:${process.env.LD_LIBRARY_PATH || ''}`;
-  }
+  const libDir = ensureAl2023();
+  process.env.LD_LIBRARY_PATH = `${libDir}:${process.env.LD_LIBRARY_PATH || ''}`;
 
   // Diagnosa: tampilkan di Vercel Logs (baris DEBUG chromium)
   const listDir = (d) => { try { return fs.readdirSync(d); } catch (e) { return 'tidak ada'; } };
