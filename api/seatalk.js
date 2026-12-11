@@ -1,17 +1,46 @@
+const fs = require('fs');
 const path = require('path');
 const { Resvg } = require('@resvg/resvg-js');
 const { safeEqual } = require('../lib/auth');
 
-const FONT_FILE = path.join(__dirname, '..', 'fonts', 'Roboto-Regular.ttf');
+const FONT_DIR = path.join(__dirname, '..', 'fonts');
 const FONT_FAMILY = 'Roboto';
+const FONT_FILES = ['Roboto-Regular.ttf', 'Roboto-Bold.ttf']
+  .map((f) => path.join(FONT_DIR, f))
+  .filter((f) => fs.existsSync(f));
 
-const COLS = 25; // kolom B..Z
-const ROWS = 30; // baris 2..31
-const CELL_W = 96;
-const CELL_H = 26;
-const PAD = 16;
-const TITLE_H = 40;
 const MAX_BYTES = 1024 * 1024; // batas gambar yang dipakai, 1 MB
+const COLS = 25;               // kolom B..Z
+const ROWS = 30;               // baris 2..31
+const FIRST_W = 96;            // lebar kolom pertama (jam)
+const CELL_W = 72;
+const CELL_H = 26;
+const PAD = 12;
+
+// Warna sama dengan website (public/styles.css dan public/app.js)
+const C = {
+  page: '#fffbf3',
+  border: '#f0e4cc',
+  cell: '#ffffff',
+  text: '#2b2117',
+  alt: '#fffaf2',
+  title: '#f97316',
+  grp: '#fdeedd',
+  grpText: '#9a3412',
+  sub: '#fdf6ea',
+  subText: '#7c2d12',
+  first: '#fdf6ea',
+  firstText: '#7c2d12',
+  tot: '#fdeedd',
+  totText: '#7c2d12',
+  neg: '#dc2626',
+  hl: '#dc2626',
+};
+const PCT_TONE = {
+  hi: { bg: '#dcfce7', fg: '#166534' },
+  mid: { bg: '#fef3c7', fg: '#92400e' },
+  lo: { bg: '#fee2e2', fg: '#b91c1c' },
+};
 
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -19,64 +48,125 @@ function esc(v) {
   }[ch]));
 }
 
-function shorten(text, max) {
-  const s = String(text ?? '');
-  return s.length > max ? s.slice(0, max - 1) + '…' : s;
+function fit(text, width, fontSize) {
+  const maxChars = Math.max(1, Math.floor((width - 8) / (fontSize * 0.55)));
+  return text.length > maxChars ? text.slice(0, maxChars - 1) + '…' : text;
 }
 
-function buildSvg(title, rows, merges) {
-  const grid = rows.slice(0, ROWS).map((r) => (Array.isArray(r) ? r : []));
-  const nRows = grid.length;
+function colX(c) {
+  return c === 0 ? PAD : PAD + FIRST_W + (c - 1) * CELL_W;
+}
+function colW(c) {
+  return c === 0 ? FIRST_W : CELL_W;
+}
 
-  // Sel tergabung: origin (dengan ukuran) dan sel yang tertutup
-  const spans = new Map();
+function buildSvg(rows, merges) {
+  const grid = rows.slice(0, ROWS).map((r) =>
+    Array.from({ length: COLS }, (_, c) => (Array.isArray(r) ? (r[c] ?? '') : '').toString().trim())
+  );
+  const H = grid.length;
+
+  // Sel tergabung seperti di website
+  const origin = new Map();
   const covered = new Set();
-  for (const m of merges) {
+  merges.forEach((m) => {
     const rs = Math.max(1, m.rs || 1);
     const cs = Math.max(1, m.cs || 1);
-    spans.set(`${m.r},${m.c}`, { rs, cs });
+    origin.set(`${m.r},${m.c}`, { rs, cs });
     for (let i = 0; i < rs; i++) {
       for (let j = 0; j < cs; j++) {
         if (i || j) covered.add(`${m.r + i},${m.c + j}`);
       }
     }
+  });
+
+  // Baris judul, baris header, dan baris total
+  const hasTitle = grid[0].filter(Boolean).length === 1;
+  const firstHead = hasTitle ? 1 : 0;
+  let subIdx = firstHead + 1;
+  for (let r = firstHead; r < Math.min(H, 8); r++) {
+    if (grid[r].some((x) => /^%?\s*bagging$/i.test(x))) { subIdx = r; break; }
+  }
+  const subRow = grid[subIdx] || [];
+  const isHeadRow = (r) => r >= firstHead && r <= subIdx;
+
+  let totalRow = -1;
+  for (let r = H - 1; r >= 0; r--) {
+    if (/total/i.test(grid[r][0])) { totalRow = r; break; }
   }
 
-  // Lebar hanya sampai kolom terakhir yang berisi data
-  let lastCol = 5;
-  grid.forEach((row) =>
-    row.forEach((v, c) => {
-      if (c < COLS && String(v ?? '').trim() !== '') lastCol = Math.max(lastCol, c);
-    })
-  );
-  const cols = Math.min(COLS, lastCol + 1);
+  // Ukuran kanvas
+  const width = PAD * 2 + FIRST_W + (COLS - 1) * CELL_W;
+  const height = PAD * 2 + H * CELL_H;
 
-  const width = PAD * 2 + cols * CELL_W;
-  const height = PAD * 2 + TITLE_H + nRows * CELL_H;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" font-family="${FONT_FAMILY}">`;
+  svg += `<rect x="0" y="0" width="${width}" height="${height}" fill="${C.page}"/>`;
 
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`;
-  svg += `<rect width="100%" height="100%" fill="#ffffff"/>`;
-  svg += `<text x="${PAD}" y="${PAD + 24}" font-family="${FONT_FAMILY}" font-size="20" font-weight="bold" fill="#0f172a">${esc(title)}</text>`;
+  for (let r = 0; r < H; r++) {
+    const isTitle = hasTitle && r === 0;
+    const isHead = isHeadRow(r);
+    const isTotal = r === totalRow;
+    const isAlt = !isTitle && !isHead && !isTotal && r % 2 === 1;
 
-  for (let r = 0; r < nRows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const key = `${r},${c}`;
-      if (covered.has(key)) continue;
+    for (let c = 0; c < COLS; c++) {
+      if (covered.has(`${r},${c}`)) continue;
 
-      const sp = spans.get(key) || { rs: 1, cs: 1 };
-      const x = PAD + c * CELL_W;
-      const y = PAD + TITLE_H + r * CELL_H;
-      const w = Math.min(sp.cs, cols - c) * CELL_W;
+      const sp = origin.get(`${r},${c}`) || { rs: 1, cs: 1 };
+      const x = colX(c);
+      const y = PAD + r * CELL_H;
+      let w = 0;
+      for (let k = 0; k < sp.cs && c + k < COLS; k++) w += colW(c + k);
       const h = sp.rs * CELL_H;
 
-      const text = shorten(grid[r][c], 14);
-      const numeric = text !== '' && /^[-\d.,%:\s]+$/.test(text);
+      let v = grid[r][c];
+      const tm = c === 0 && v.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);
+      if (tm) v = `${tm[1].padStart(2, '0')}:${tm[2]}-${tm[3].padStart(2, '0')}:${tm[4]}`;
 
-      svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>`;
-      if (text) {
-        const tx = numeric ? x + w - 6 : x + 6;
-        const anchor = numeric ? 'end' : 'start';
-        svg += `<text x="${tx}" y="${y + CELL_H * 0.7}" font-family="${FONT_FAMILY}" font-size="12" text-anchor="${anchor}" fill="#0f172a">${esc(text)}</text>`;
+      let bg = C.cell;
+      let fg = C.text;
+      let bold = false;
+      let fs = 13;
+      let hl = false;
+
+      if (isTitle) {
+        bg = C.title; fg = '#ffffff'; bold = true; fs = 15;
+      } else if (isHead) {
+        if (r === subIdx) { bg = C.sub; fg = C.subText; bold = true; fs = 12; }
+        else { bg = C.grp; fg = C.grpText; bold = true; fs = 12; }
+      } else if (isTotal) {
+        bg = C.tot; fg = C.totText; bold = true;
+      } else {
+        if (isAlt) bg = C.alt;
+        if (c === 0) {
+          bg = C.first; fg = C.firstText; fs = 13;
+          if (/^(00|08|16):/.test(v)) hl = true;
+        }
+        if (c === 0 && /^\d{2}\/\d{2}\/\d{4}$/.test(v)) {
+          bg = C.title; fg = '#ffffff'; bold = true;
+        }
+        if (/%$/.test(v) && /bagging/i.test(subRow[c] || '')) {
+          const n = parseFloat(v);
+          const tone = n >= 70 ? 'hi' : n >= 60 ? 'mid' : 'lo';
+          bg = PCT_TONE[tone].bg;
+          fg = PCT_TONE[tone].fg;
+          bold = true;
+        }
+        if (/^-/.test(v) && /\d/.test(v)) { fg = C.neg; bold = true; }
+      }
+
+      svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bg}" stroke="${C.border}" stroke-width="1"/>`;
+      if (isTotal && r === totalRow) {
+        svg += `<rect x="${x}" y="${y}" width="${w}" height="2" fill="${C.title}"/>`;
+      }
+      if (hl) {
+        svg += `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" fill="none" stroke="${C.hl}" stroke-width="2"/>`;
+      }
+
+      if (v) {
+        const text = fit(v, w, fs);
+        const tx = x + w / 2;
+        const ty = y + h / 2 + fs * 0.35;
+        svg += `<text x="${tx}" y="${ty}" font-size="${fs}" ${bold ? 'font-weight="700"' : ''} text-anchor="middle" fill="${fg}">${esc(text)}</text>`;
       }
     }
   }
@@ -84,12 +174,12 @@ function buildSvg(title, rows, merges) {
   return svg + '</svg>';
 }
 
-function renderPng(title, rows, merges) {
-  const svg = buildSvg(title, rows, merges);
+function renderPng(rows, merges) {
+  const svg = buildSvg(rows, merges);
   const resvg = new Resvg(svg, {
     font: {
       loadSystemFonts: false,
-      fontFiles: [FONT_FILE],
+      fontFiles: FONT_FILES,
       defaultFontFamily: FONT_FAMILY,
     },
   });
@@ -118,7 +208,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const png = renderPng(String(title), rows, Array.isArray(merges) ? merges : []);
+    const png = renderPng(rows, Array.isArray(merges) ? merges : []);
     if (png.length > MAX_BYTES) {
       return res.status(413).json({ error: 'Gambar terlalu besar' });
     }
