@@ -5,6 +5,11 @@
       "includeFiles": "{fonts/**,public/styles.css,node_modules/@sparticuz/chromium/bin/**}",
       "maxDuration": 30,
       "memory": 2048
+    },
+    "api/hourly-send.js": {
+      "includeFiles": "{fonts/**,public/styles.css,node_modules/@sparticuz/chromium/bin/**}",
+      "maxDuration": 30,
+      "memory": 2048
     }
   },
   "headers": [

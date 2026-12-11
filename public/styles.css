@@ -1168,3 +1168,12 @@ input:focus {
 .sheet.fit td.hl {
   box-shadow: inset 0 0 0 2px #dc2626;
 }
+
+/* Tombol kirim ke Seatalk di halaman Hourly */
+.hourly-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 8px;
+}

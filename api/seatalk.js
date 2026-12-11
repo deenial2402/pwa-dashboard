@@ -232,21 +232,26 @@ function ensureAl2023() {
   return libs;
 }
 
-async function renderPng(rows, merges) {
-  const executablePath = await chromium.executablePath();
+/* Indeks baris header (judul sampai sub-header Bagging), sama dengan logika renderSheetHtml */
+function headerEnd(rows) {
+  const H = rows.length;
+  const grid = rows.map((r) =>
+    Array.from({ length: W }, (_, c) => (Array.isArray(r) ? (r[c] ?? '') : '').toString().trim())
+  );
+  const hasTitle = grid[0].filter(Boolean).length === 1;
+  const firstHead = hasTitle ? 1 : 0;
+  let subIdx = firstHead + 1;
+  for (let r = firstHead; r < Math.min(H, 8); r++) {
+    if (grid[r].some((x) => /^%?\s*bagging$/i.test(x))) { subIdx = r; break; }
+  }
+  return Math.min(subIdx, H - 1);
+}
 
+/* Menghasilkan 1 atau 2 gambar: bagian atas, lalu bagian bawah (dengan header diulang) */
+async function renderPngs(rows, merges) {
+  const executablePath = await chromium.executablePath();
   const libDirs = ensureAl2023();
   process.env.LD_LIBRARY_PATH = `${libDirs.join(':')}:${process.env.LD_LIBRARY_PATH || ''}`;
-
-  // Diagnosa: tampilkan di Vercel Logs (baris DEBUG chromium)
-  const listDir = (d) => { try { return fs.readdirSync(d); } catch (e) { return 'tidak ada'; } };
-  console.log('DEBUG chromium', JSON.stringify({
-    executablePath,
-    tmp: listDir('/tmp'),
-    libDirs,
-    ld: process.env.LD_LIBRARY_PATH,
-    node: process.version,
-  }));
 
   const browser = await puppeteer.launch({
     args: chromium.args,
@@ -257,25 +262,64 @@ async function renderPng(rows, merges) {
   try {
     const page = await browser.newPage();
     await page.setContent(buildPage(rows, merges), { waitUntil: 'load' });
-    // CSS website membatasi tinggi halaman ke layar, jadi buka batasan itu agar tabel utuh
     await page.addStyleTag({
       content: 'html, body { height: auto !important; max-height: none !important; overflow: visible !important; } #shot, #shot * { max-height: none !important; overflow: visible !important; }',
     });
     await page.evaluate(() => document.fonts.ready);
-    // Ukur tabel sebenarnya (lebar dan tinggi), lalu sesuaikan kanvas agar tidak ada yang terpotong
-    const size = await page.evaluate(() => {
-      const shot = document.getElementById('shot');
-      const table = document.getElementById('sheet');
-      const w = Math.max(1800, Math.ceil(table.scrollWidth) + 24);
-      const h = Math.ceil(Math.max(shot.scrollHeight, table.scrollHeight)) + 24;
-      shot.style.width = w + 'px';
-      return { w, h };
-    });
-    await page.setViewport({ width: size.w, height: size.h, deviceScaleFactor: 1 });
-    const el = await page.$('#shot');
-    return await el.screenshot({ type: 'png' });
+
+    const shoot = async (flags) => {
+      const size = await page.evaluate((flags) => {
+        document.querySelectorAll('#sheet tbody tr').forEach((tr, i) => {
+          tr.style.display = flags[i] ? '' : 'none';
+        });
+        const shot = document.getElementById('shot');
+        const table = document.getElementById('sheet');
+        const w = Math.max(1800, Math.ceil(table.scrollWidth) + 24);
+        shot.style.width = w + 'px';
+        const h = Math.ceil(Math.max(shot.getBoundingClientRect().height, shot.scrollHeight)) + 24;
+        return { w, h };
+      }, flags);
+      await page.setViewport({ width: size.w, height: size.h, deviceScaleFactor: 1 });
+      const el = await page.$('#shot');
+      return Buffer.from(await el.screenshot({ type: 'png' }));
+    };
+
+    const H = rows.length;
+    const hEnd = headerEnd(rows);
+    const dataStart = hEnd + 1;
+    const dataCount = Math.max(0, H - dataStart);
+    const mid = dataStart + Math.ceil(dataCount / 2);
+
+    const top = Array.from({ length: H }, (_, i) => i < mid);
+    const images = [await shoot(top)];
+
+    if (dataCount > Math.ceil(dataCount / 2)) {
+      const bottom = Array.from({ length: H }, (_, i) => i <= hEnd || i >= mid);
+      images.push(await shoot(bottom));
+    }
+    return images;
   } finally {
     await browser.close();
+  }
+}
+
+async function sendSeatalkImage(webhook, png) {
+  const r = await fetch(webhook, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      tag: 'image',
+      image_base64: { content: png.toString('base64') },
+    }),
+  });
+  const text = await r.text();
+  let body = {};
+  try { body = JSON.parse(text); } catch (_) {}
+  if (!r.ok || (body.code !== undefined && body.code !== 0)) {
+    const err = new Error('Seatalk menolak pesan');
+    err.status = r.status;
+    err.detail = text.slice(0, 300);
+    throw err;
   }
 }
 
@@ -301,33 +345,23 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const png = Buffer.from(await renderPng(rows, Array.isArray(merges) ? merges : []));
-    if (png.length > MAX_BYTES) {
-      return res.status(413).json({ error: 'Gambar terlalu besar', bytes: png.length });
+    const images = await renderPngs(rows, Array.isArray(merges) ? merges : []);
+    for (const png of images) {
+      if (png.length > MAX_BYTES) {
+        return res.status(413).json({ error: 'Gambar terlalu besar', bytes: png.length });
+      }
+      await sendSeatalkImage(webhook, png);
     }
-
-    const r = await fetch(webhook, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        tag: 'image',
-        image_base64: { content: png.toString('base64') },
-      }),
-    });
-
-    const text = await r.text();
-    let body = {};
-    try { body = JSON.parse(text); } catch (_) {}
-
-    if (!r.ok || (body.code !== undefined && body.code !== 0)) {
-      console.error('Seatalk menolak pesan:', r.status, text);
-      return res.status(502).json({ error: 'Seatalk menolak pesan', status: r.status, detail: text.slice(0, 300) });
-    }
-
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, images: images.length });
   } catch (err) {
     console.error('Gagal membuat atau mengirim gambar:', err.message);
+    if (err.status) {
+      console.error('Seatalk menolak pesan:', err.status, err.detail);
+      return res.status(502).json({ error: 'Seatalk menolak pesan', status: err.status, detail: err.detail });
+    }
     return res.status(500).json({ error: 'Gagal membuat atau mengirim gambar', detail: err.message });
   }
 };
+module.exports.renderPngs = renderPngs;
+module.exports.sendSeatalkImage = sendSeatalkImage;

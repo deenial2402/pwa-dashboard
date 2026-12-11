@@ -394,6 +394,28 @@ function renderSheet(rows = [], merges = []) {
   table.classList.add('fit');
 }
 
+const sendSeatalkBtn = $('#send-seatalk-btn');
+const sendSeatalkStatus = $('#send-status');
+let sendSeatalkCooldown = 0;
+
+if (sendSeatalkBtn) {
+  sendSeatalkBtn.addEventListener('click', async () => {
+    if (Date.now() < sendSeatalkCooldown) return;
+    sendSeatalkBtn.disabled = true;
+    sendSeatalkStatus.textContent = 'Mengirim ke Seatalk...';
+    try {
+      const r = await api('/api/hourly-send', { method: 'POST' });
+      sendSeatalkStatus.textContent = 'Terkirim ke Seatalk (' + r.images + ' gambar)';
+    } catch (err) {
+      if (err.status === 401) return showLogin();
+      sendSeatalkStatus.textContent = err.message;
+    } finally {
+      sendSeatalkCooldown = Date.now() + 30000;
+      setTimeout(() => { sendSeatalkBtn.disabled = false; }, 30000);
+    }
+  });
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
