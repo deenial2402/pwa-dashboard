@@ -117,7 +117,7 @@ module.exports = async function handler(req, res) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         tag: 'image',
-        image: { content: png.toString('base64') },
+        image_base64: { content: png.toString('base64') },
       }),
     });
 
