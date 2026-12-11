@@ -125,10 +125,11 @@ html, body { margin: 0; background: #fffbf3; }
 body { font-family: 'RobotoEmbed', system-ui, sans-serif; min-height: 0; height: auto; display: block; }
 #shot { width: ${VIEW_W}px; box-sizing: border-box; padding: 12px; background: #fffbf3; }
 #shot .sheet-wrap { max-height: none; height: auto; overflow: visible; margin: 0; }
-.sheet.fit { width: 100%; height: auto; table-layout: fixed; font-size: 13px; }
-.sheet.fit th, .sheet.fit td { white-space: nowrap; overflow: visible; text-overflow: clip; padding: 4px 6px; }
+.sheet.fit { width: 100%; height: auto; table-layout: auto; font-size: 13px; }
+.sheet.fit th, .sheet.fit td { white-space: normal; overflow: hidden; text-overflow: ellipsis; padding: 4px 6px; line-height: 1.2; }
+.sheet.fit td.first, .sheet.fit td.dt, .sheet.fit td.title, .sheet.fit td.tot { white-space: nowrap; }
 </style></head>
-<body><div id="shot"><div class="sheet-wrap"><table id="sheet" class="sheet fit"><colgroup><col style="width:112px">${'<col>'.repeat(W - 1)}</colgroup><tbody>${body}</tbody></table></div></div></body></html>`;
+<body><div id="shot"><div class="sheet-wrap"><table id="sheet" class="sheet fit"><tbody>${body}</tbody></table></div></div></body></html>`;
 }
 
 /* Pembaca tar sederhana (tanpa program tar), mendukung file, folder, symlink, dan hardlink */
@@ -261,15 +262,18 @@ async function renderPng(rows, merges) {
       content: 'html, body { height: auto !important; max-height: none !important; overflow: visible !important; } #shot, #shot * { max-height: none !important; overflow: visible !important; }',
     });
     await page.evaluate(() => document.fonts.ready);
-    const box = await page.$eval('#shot', (el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y + window.scrollY, width: r.width, height: el.scrollHeight };
+    // Ukur tabel sebenarnya (lebar dan tinggi), lalu sesuaikan kanvas agar tidak ada yang terpotong
+    const size = await page.evaluate(() => {
+      const shot = document.getElementById('shot');
+      const table = document.getElementById('sheet');
+      const w = Math.max(1800, Math.ceil(table.scrollWidth) + 24);
+      const h = Math.ceil(Math.max(shot.scrollHeight, table.scrollHeight)) + 24;
+      shot.style.width = w + 'px';
+      return { w, h };
     });
-    return await page.screenshot({
-      type: 'png',
-      captureBeyondViewport: true,
-      clip: { x: box.x, y: box.y, width: box.width, height: box.height },
-    });
+    await page.setViewport({ width: size.w, height: size.h, deviceScaleFactor: 1 });
+    const el = await page.$('#shot');
+    return await el.screenshot({ type: 'png' });
   } finally {
     await browser.close();
   }
