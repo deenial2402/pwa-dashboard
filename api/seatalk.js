@@ -121,10 +121,17 @@ module.exports = async function handler(req, res) {
       }),
     });
 
-    if (!r.ok) {
-      const detail = await r.text();
-      console.error('Seatalk menolak pesan:', r.status, detail);
-      return res.status(502).json({ error: 'Seatalk menolak pesan', status: r.status });
+    const text = await r.text();
+    let body = {};
+    try { body = JSON.parse(text); } catch (_) {}
+
+    if (!r.ok || (body.code !== undefined && body.code !== 0)) {
+      console.error('Seatalk menolak pesan:', r.status, text);
+      return res.status(502).json({
+        error: 'Seatalk menolak pesan',
+        status: r.status,
+        detail: text.slice(0, 300),
+      });
     }
 
     res.setHeader('Cache-Control', 'no-store');
