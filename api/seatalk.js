@@ -286,7 +286,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const png = await renderPng(rows, Array.isArray(merges) ? merges : []);
+    const png = Buffer.from(await renderPng(rows, Array.isArray(merges) ? merges : []));
     if (png.length > MAX_BYTES) {
       return res.status(413).json({ error: 'Gambar terlalu besar', bytes: png.length });
     }
