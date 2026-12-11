@@ -179,34 +179,70 @@ function extractTar(buf, dest) {
   }
 }
 
+/* Cari semua folder yang berisi file library (.so) di bawah base */
+function findLibDirs(base) {
+  const dirs = new Set();
+  const walk = (d, depth) => {
+    if (depth > 6) return;
+    let entries;
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch (_) { return; }
+    for (const e of entries) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) walk(full, depth + 1);
+      else if (/\.so(\.|$)/.test(e.name)) dirs.add(d);
+    }
+  };
+  walk(base, 0);
+  return [...dirs];
+}
+
+function listFiles(base, limit = 40) {
+  const out = [];
+  const walk = (d) => {
+    if (out.length >= limit) return;
+    let entries;
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch (_) { return; }
+    for (const e of entries) {
+      if (out.length >= limit) return;
+      const full = path.join(d, e.name);
+      out.push(full);
+      if (e.isDirectory()) walk(full);
+    }
+  };
+  walk(base);
+  return out;
+}
+
 /* Paket chromium tidak mengekstrak library al2023 di Vercel ini, jadi kita ekstrak sendiri */
 function ensureAl2023() {
-  const libDir = '/tmp/al2023/lib';
-  if (fs.existsSync(libDir)) return libDir;
+  const pkgDir = '/tmp/al2023pkg';
+  const existing = findLibDirs(pkgDir);
+  if (existing.length) return existing;
 
   const br = path.join(ROOT, 'node_modules', '@sparticuz', 'chromium', 'bin', 'al2023.tar.br');
   const tarBuf = zlib.brotliDecompressSync(fs.readFileSync(br));
-  extractTar(tarBuf, '/tmp');
+  fs.mkdirSync(pkgDir, { recursive: true });
+  extractTar(tarBuf, pkgDir);
 
-  if (!fs.existsSync(libDir)) {
-    throw new Error('Ekstraksi al2023 selesai, tetapi ' + libDir + ' tidak ditemukan');
+  const libs = findLibDirs(pkgDir);
+  if (!libs.length) {
+    throw new Error('Library tidak ditemukan setelah ekstraksi. Isi: ' + listFiles(pkgDir).join(', '));
   }
-  return libDir;
+  return libs;
 }
 
 async function renderPng(rows, merges) {
   const executablePath = await chromium.executablePath();
 
-  const libDir = ensureAl2023();
-  process.env.LD_LIBRARY_PATH = `${libDir}:${process.env.LD_LIBRARY_PATH || ''}`;
+  const libDirs = ensureAl2023();
+  process.env.LD_LIBRARY_PATH = `${libDirs.join(':')}:${process.env.LD_LIBRARY_PATH || ''}`;
 
   // Diagnosa: tampilkan di Vercel Logs (baris DEBUG chromium)
   const listDir = (d) => { try { return fs.readdirSync(d); } catch (e) { return 'tidak ada'; } };
   console.log('DEBUG chromium', JSON.stringify({
     executablePath,
     tmp: listDir('/tmp'),
-    al2023: listDir('/tmp/al2023'),
-    al2023lib: listDir(libDir),
+    libDirs,
     ld: process.env.LD_LIBRARY_PATH,
     node: process.version,
   }));
